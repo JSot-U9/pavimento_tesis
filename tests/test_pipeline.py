@@ -67,7 +67,7 @@ def test_cancelar_detiene_entre_teselas():
     ev = threading.Event()
     lec = Contador(rgb, gsd_cm=0.5)
     with pytest.raises(AnalisisCancelado):
-        analizar_region(lec, (0, 0, 3000, 1000), Params(), tesela_px=600, cancelar=ev,
+        analizar_region(lec, (0, 0, 3000, 1000), Params(calzada_auto=0), tesela_px=600, cancelar=ev,
                         progreso=lambda f, t: ev.set())       # cancela tras la primera tesela
     assert len(leidas) == 1
 

@@ -33,6 +33,7 @@ import numpy as np
 
 from app.nucleo.baches import detectar_baches
 from app.nucleo.calidad import AcumuladorCalidad, consolidar, mascara_valida
+from app.nucleo.calzada import AcumuladorReferencia
 from app.nucleo.cocodrilo import detectar_piel_cocodrilo
 from app.nucleo.eje_via import EjeVia
 from app.nucleo.estructuras import AnalisisCancelado, ResultadoAnalisis
@@ -40,6 +41,9 @@ from app.nucleo.fusion import fusionar, marcar_bordes
 from app.nucleo.grietas import analizar_grietas, segmentar_grietas
 from app.nucleo.parametros import Params
 from app.nucleo.preprocesado import preprocesar
+
+
+MAX_TESELAS_REFERENCIA = 16        # teselas que se leen para estimar la luminancia del asfalto
 
 
 def _metodo_actual(rgb, valido, p, eje, origen, nucleo=None):
@@ -129,6 +133,7 @@ def analizar_region(lector, region, p: Params, eje: EjeVia = None, margen_m=1.0,
     ys = list(range(ry0, ry1, tesela_px))
     total = len(xs) * len(ys)
     acum, detecciones, hechas = AcumuladorCalidad(), [], 0
+    ref = [None]                                  # luminancia mediana del asfalto de la región (máscara de calzada)
 
     def leer_tesela(tx, ty):
         """Lee la ventana (núcleo + margen) y devuelve (rgb, nodata, valido, nodata_m, núcleo local, origen, límites)."""
@@ -139,10 +144,26 @@ def analizar_region(lector, region, p: Params, eje: EjeVia = None, margen_m=1.0,
         via = None
         if mascara_via is not None:
             via = mascara_via.leer(wx0, wy0, wx1, wy1)[0][..., 0] > 127
-        valido, nodata_m = mascara_valida(rgb, p, nodata, via)
+        valido, nodata_m = mascara_valida(rgb, p, nodata, via, ref_L=ref[0])
         cy0, cx0 = ty - wy0, tx - wx0                            # núcleo dentro de la ventana
         nucleo = (cx0, cy0, cx0 + (tx1 - tx), cy0 + (ty1 - ty))
         return rgb, nodata, valido, nodata_m, nucleo, (wx0, wy0), (tx1, ty1)
+
+    if p.version >= 3 and p.calzada_auto:
+        # pasada previa: referencia de luminancia del asfalto de TODA la región (no depende de la tesela)
+        ref_acum = AcumuladorReferencia(p)
+        todas = [(tx, ty) for ty in ys for tx in xs]
+        paso = max(1, math.ceil(len(todas) / MAX_TESELAS_REFERENCIA))       # basta una muestra repartida de la región
+        for tx, ty in todas[::paso]:
+            if cancelar is not None and cancelar.is_set():
+                raise AnalisisCancelado("Análisis cancelado por el usuario")
+            rgb, nodata = lector.leer(tx, ty, min(tx + tesela_px, rx1), min(ty + tesela_px, ry1))
+            ref_acum.agregar(rgb, nodata)
+            del rgb, nodata
+        ref[0] = ref_acum.referencia()
+        if ref[0] is None:
+            advertencias.append("la región casi no tiene píxeles grises (asfalto): la máscara de calzada usa solo el "
+                                "criterio de color; revise la ROI")
 
     contexto = None
     if metodo in PREPARACIONES:

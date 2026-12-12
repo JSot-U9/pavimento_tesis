@@ -90,7 +90,8 @@ class DialogoTexto(_Modal):
 class DialogoImportar(_Modal):
     """opciones = [(nombre, etiqueta, tipo 'opcion'|'bool'|'texto', valores, defecto)]."""
 
-    def __init__(self, master, titulo, tipos_archivo: Sequence[tuple], opciones: Sequence[tuple]):
+    def __init__(self, master, titulo, tipos_archivo: Sequence[tuple], opciones: Sequence[tuple],
+                 boton="Vista previa"):
         super().__init__(master, titulo, 560, 120 + 36 * len(opciones))
         self._tipos = tipos_archivo
         marco = ttk.Frame(self, padding=12)
@@ -116,7 +117,7 @@ class DialogoImportar(_Modal):
             self._vars[n] = v
         pie = ttk.Frame(marco)
         pie.grid(row=len(opciones) + 1, column=0, columnspan=3, sticky="e", pady=(10, 0))
-        ttk.Button(pie, text="Vista previa", style="Accion.TButton", command=self._ok).pack(side="right")
+        ttk.Button(pie, text=boton, style="Accion.TButton", command=self._ok).pack(side="right")
         ttk.Button(pie, text="Cancelar", command=self.destroy).pack(side="right", padx=6)
 
     def _examinar(self):

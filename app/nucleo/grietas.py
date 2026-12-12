@@ -86,7 +86,7 @@ def analizar_grietas(esq, previa, cerrada, zona, gris, gris_norm, gsd_m, p, eje:
             continue
         sub = lab[y:y + h, x:x + w] == i
         long_m = longitud_esqueleto_px(sub) * gsd_m
-        if long_m < p.grieta_long_min_m:
+        if long_m < max(p.grieta_long_min_m, p.grieta_long_min_px * gsd_m if p.version >= 3 else 0.0):
             continue
         if zona is not None and zona[y:y + h, x:x + w][sub].mean() >= p.grieta_en_cocodrilo:
             continue                                         # pertenece a una zona de piel de cocodrilo
@@ -95,6 +95,10 @@ def analizar_grietas(esq, previa, cerrada, zona, gris, gris_norm, gsd_m, p, eje:
         centro = pts.mean(0)
         _, evec = np.linalg.eigh(np.cov((pts - centro).T) + 1e-9 * np.eye(2))
         vx, vy = evec[:, 1]
+        if p.version >= 3 and p.grieta_recta_larga_m > 0 and long_m >= p.grieta_recta_larga_m:
+            extension_m = float(np.ptp((pts - centro) @ np.array([vx, vy]))) * gsd_m
+            if extension_m / long_m >= p.grieta_rectitud_min and not _ramificada(sub):
+                continue                                     # cable, sombra de cable o junta: trazo largo y casi recto
         ang = math.degrees(math.atan2(vy, vx)) % 180.0       # ángulo en la imagen (y hacia abajo)
         cx, cy = float(centro[0] + x), float(centro[1] + y)
         ang_eje = float(eje.angulo_local_deg(cx + ox, cy + oy))

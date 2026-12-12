@@ -81,6 +81,8 @@ class FuenteImagen:
             datos = self._ds.read([1, 2, 3], window=v, out_shape=(3, sh, sw),
                                   resampling=lectura.rasterio.enums.Resampling.average)
             return np.ascontiguousarray(np.moveaxis(_a_uint8(datos), 0, -1))
+        if self._lector is not None and hasattr(self._lector, "leer_reducido") and (sw < w or sh < h):
+            return self._lector.leer_reducido((x0, y0, x1, y1), (sw, sh))        # sin leer la zona entera a la vez
         rgb = self._leer_nativo(x0, y0, x1, y1)
         if (sw, sh) == (w, h):
             return rgb

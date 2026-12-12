@@ -18,6 +18,7 @@ class PanelROI(ttk.Frame):
         super().__init__(master, padding=6)
         self.ctx, self.pres, self._al_cambiar, self._al_ir = ctx, PresentadorROI(ctx), al_cambiar, al_ir
         self._id, self.rois = None, []
+        self._poligono = None                  # vértices (px) de la ROI poligonal en preparación
         self._gsd = None
         top = ttk.Frame(self)
         top.pack(fill="x")
@@ -97,6 +98,7 @@ class PanelROI(ttk.Frame):
     def nueva(self):
         self.tabla.seleccionar(None)
         self._id = None
+        self._poligono = None
         self._cargar()
         self.form.foco("codigo")
         if self._al_cambiar:
@@ -110,8 +112,21 @@ class PanelROI(ttk.Frame):
         self.form.poner("rol", "sin_asignar")
         self.form.foco("codigo")
 
+    def fijar_poligono(self, vertices):
+        """Polígono dibujado en el visor: ROI nueva con su caja envolvente; el análisis se limita al polígono."""
+        d = self.pres.poligono_a_datos(vertices)
+        self.nueva()
+        for k in ("x0", "y0", "x1", "y1"):
+            self.form.poner(k, d[k])
+        self.form.poner("rol", "sin_asignar")
+        self._poligono = d["poligono_px"]
+        self.form.foco("codigo")
+        self.form.mostrar_aviso(f"Polígono de {len(self._poligono)} vértices: solo se analizará dentro de él.")
+
     def guardar(self):
         datos = self.form.leer()
+        if self._id is None and self._poligono:
+            datos["poligono_px"] = self._poligono
         if self.ctx.tramo_id is None:
             messagebox.showinfo("ROI", "Elija un tramo.", parent=self)
             return

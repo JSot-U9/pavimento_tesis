@@ -16,13 +16,17 @@ from typing import List
 import cv2
 import numpy as np
 
+from app.nucleo.calzada import mascara_calzada
 from app.nucleo.estructuras import Calidad
 
 MAX_LADO_NITIDEZ = 2000          # recorte central máximo para medir la nitidez de cada tesela
 
 
-def mascara_valida(rgb, p, nodata_ext=None, mascara_via=None):
-    """Devuelve (valido, nodata): calzada utilizable (sin NoData, sin vegetación, dentro de la máscara)."""
+def mascara_valida(rgb, p, nodata_ext=None, mascara_via=None, ref_L=None):
+    """Devuelve (valido, nodata): calzada utilizable (sin NoData, sin vegetación, dentro de la máscara).
+
+    Con parámetros de versión >= 3 y `calzada_auto`, además se excluye lo que no es asfalto (ver calzada.py);
+    `ref_L` es la luminancia mediana del asfalto de TODA la región (None = solo criterio de croma)."""
     r, g, b = (rgb[..., i].astype(np.int16) for i in range(3))
     nodata = (r == 0) & (g == 0) & (b == 0)
     nodata = cv2.morphologyEx(nodata.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).astype(bool)
@@ -31,6 +35,13 @@ def mascara_valida(rgb, p, nodata_ext=None, mascara_via=None):
     veg = (2 * g - r - b) > p.exg_veg
     veg = cv2.morphologyEx(veg.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
     valido = ~nodata & ~veg
+    if p.version >= 3 and p.borde_nodata_m > 0 and nodata.any():
+        # los ortomosaicos de fotogrametría traen una franja clara/borrosa pegada al borde sin datos: no es pavimento
+        m = int(np.clip(round(p.borde_nodata_m / p.gsd_m), 1, 40))
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * m + 1, 2 * m + 1))
+        valido &= cv2.dilate(nodata.astype(np.uint8), k) == 0
+    if p.version >= 3 and p.calzada_auto:
+        valido &= mascara_calzada(rgb, p, ref_L)
     if mascara_via is not None:
         valido &= mascara_via
     return valido, nodata

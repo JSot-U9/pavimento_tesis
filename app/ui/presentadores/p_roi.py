@@ -76,6 +76,16 @@ class PresentadorROI:
         x0, y0, x1, y1 = (int(round(v)) for v in region)
         return {"x0": x0, "y0": y0, "x1": x1, "y1": y1}
 
+    @staticmethod
+    def poligono_a_datos(vertices):
+        """Polígono dibujado en el visor -> campos x0..y1 (caja envolvente) + `poligono_px` para el formulario/creación."""
+        pts = [(float(x), float(y)) for x, y in vertices]
+        if len(pts) < 3:
+            raise ValueError("Un polígono necesita al menos 3 vértices")
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return {"x0": int(min(xs)), "y0": int(min(ys)), "x1": int(round(max(xs))), "y1": int(round(max(ys))),
+                "poligono_px": [[round(x, 2), round(y, 2)] for x, y in pts]}
+
     # ---------------------------------------------------------------- roles
     def asignar_roles(self, tramo_id, proporcion_texto="0.5", semilla_texto="42", reasignar=False) -> Resultado:
         from app.logica_comun import ErrorValidacion

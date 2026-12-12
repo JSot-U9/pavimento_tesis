@@ -43,7 +43,13 @@ def esquema_roi():
 
 
 def area_m2(roi, gsd_cm):
-    """Área del rectángulo de la ROI (m²)."""
+    """Área de la ROI (m²): la del polígono si la ROI tiene uno, si no la del rectángulo."""
+    poli = roi.get("poligono_px")
+    if poli and len(poli) >= 3:
+        a = 0.0
+        for (xa, ya), (xb, yb) in zip(poli, poli[1:] + poli[:1]):
+            a += xa * yb - xb * ya
+        return abs(a) / 2.0 * (gsd_cm / 100.0) ** 2
     return (roi["x1"] - roi["x0"]) * (roi["y1"] - roi["y0"]) * (gsd_cm / 100.0) ** 2
 
 

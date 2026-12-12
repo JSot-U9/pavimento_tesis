@@ -16,13 +16,16 @@ Versiones del esquema (VERSION_PARAMS):
      versión 1 NO se reescriben: se leen con `Params.desde_dict` (conservan version = 1, sin campos `sun_*`,
      y su huella sigue siendo la que se guardó). `Params.migrar()` las convierte a la versión actual con los
      valores de fábrica de los campos nuevos (así lo hace `logica_configuracion.params_base`).
+  3  Ortofotos reales de dron: añade los parámetros `calzada_*` (máscara automática de calzada, ver calzada.py).
+     Las ejecuciones de las versiones 1 y 2 se reproducen SIN esa máscara (solo se aplica si version >= 3), de modo
+     que su resultado no cambia al actualizar el programa.
 """
 import hashlib
 import json
 from dataclasses import asdict, dataclass, fields, replace
 
-VERSION_PARAMS = 2
-VERSIONES_SOPORTADAS = (1, 2)
+VERSION_PARAMS = 3
+VERSIONES_SOPORTADAS = (1, 2, 3)
 
 
 @dataclass
@@ -95,12 +98,28 @@ class Params:
     sun_hueco_lateral_m: float = 0.032   # desviación lateral admitida del puente (Sun: 4 filas)
     sun_componente_min_m: float = 0.24   # tamaño mínimo de un componente del esqueleto (Sun: 30 px)
 
+    # --- máscara automática de calzada (versión 3 del esquema; ver nucleo/calzada.py) -----------------
+    # Todos PROVISIONALES: ajustados a la vista con dos fotos de dron DJI Mavic 3E (Cusco, ~1.6 cm/px).
+    calzada_auto: int = 1                # 1 = excluir lo que no es asfalto (marcas, vehículos, sombras...); 0 = no
+    calzada_croma_max: float = 10.0      # croma máximo (a*, b*; escala 0-255 de OpenCV) del asfalto: más = coloreado
+    calzada_dL_claro: float = 45.0       # se excluye lo más claro que (mediana del asfalto + esto): marcas, vehículos blancos
+    calzada_dL_oscuro: float = 60.0      # se excluye lo más oscuro que (mediana del asfalto - esto): sombras, neumáticos
+    calzada_ancho_min_m: float = 0.08    # solo se excluyen áreas claras/oscuras más anchas que esto (no grietas ni hilos)
+    borde_nodata_m: float = 0.30         # margen excluido junto a los bordes sin datos del mosaico (franja clara de empalme)
+    calzada_margen_m: float = 0.10       # margen excluido alrededor de lo excluido (bordes de marcas y sombras)
+    grieta_long_min_px: float = 12.0     # longitud mínima de grieta en PÍXELES (con GSD grueso, 15 cm son pocos px y es ruido)
+    grieta_recta_larga_m: float = 12.0   # un trazo más largo que esto y casi recto es un cable/sombra/junta, no una grieta (0 = no filtrar)
+    grieta_rectitud_min: float = 0.985   # rectitud (extensión/longitud del esqueleto) a partir de la cual se aplica lo anterior
+
     # ---------------------------------------------------------------------------------------
     def a_dict(self):
         """Valores del esquema de ESTA versión (un objeto de versión 1 no incluye los campos `sun_*`)."""
         d = asdict(self)
         if self.version < 2:
             for n in CAMPOS_V2:
+                d.pop(n, None)
+        if self.version < 3:
+            for n in CAMPOS_V3:
                 d.pop(n, None)
         return d
 
@@ -114,7 +133,7 @@ class Params:
     def huella_nucleo(self):
         """Huella de los campos de la versión 1 (los del método 'actual'): no cambia al añadir parámetros de 'sun',
         así que una calibración del método 'actual' sigue valiendo tras migrar el esquema."""
-        d = {k: v for k, v in asdict(self).items() if k not in CAMPOS_V2 and k != "version"}
+        d = {k: v for k, v in asdict(self).items() if k not in CAMPOS_V2 and k not in CAMPOS_V3 and k != "version"}
         d["version"] = 1
         return hashlib.sha1(json.dumps(d, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:10]
 
@@ -156,6 +175,18 @@ class Params:
             positivo(n)
         if self.version not in VERSIONES_SOPORTADAS:
             errores.append(f"versión de parámetros {self.version} no soportada (actual: {VERSION_PARAMS})")
+        for n in ("calzada_croma_max", "calzada_dL_claro", "calzada_dL_oscuro", "calzada_ancho_min_m"):
+            positivo(n)
+        if self.calzada_auto not in (0, 1):
+            errores.append("calzada_auto debe ser 0 (sin máscara) o 1 (máscara automática de calzada)")
+        if self.grieta_long_min_px < 0 or self.grieta_recta_larga_m < 0:
+            errores.append("grieta_long_min_px y grieta_recta_larga_m no pueden ser negativos")
+        if not 0 < self.grieta_rectitud_min <= 1:
+            errores.append("grieta_rectitud_min debe estar entre 0 y 1")
+        if self.borde_nodata_m < 0:
+            errores.append("borde_nodata_m no puede ser negativo")
+        if self.calzada_margen_m < 0:
+            errores.append("calzada_margen_m no puede ser negativo")
         if self.sun_vecinos_superficie not in (0, 1):
             errores.append("sun_vecinos_superficie debe ser 0 (imagen original) o 1 (superficies u, b)")
         if self.sun_contraste_min < 0:
@@ -191,8 +222,9 @@ class Params:
         return PROVISIONALES
 
 
-# Campos añadidos por la versión 2 del esquema.
+# Campos añadidos por las versiones 2 y 3 del esquema.
 CAMPOS_V2 = tuple(f.name for f in fields(Params) if f.name.startswith("sun_"))
+CAMPOS_V3 = tuple(f.name for f in fields(Params) if f.name.startswith(("calzada_", "borde_nodata", "grieta_long_min_px", "grieta_recta", "grieta_rectitud")))
 
 # Todo lo calibrado con sintéticos: gsd_cm y tol_orient_deg son datos/definiciones, no calibraciones.
 PROVISIONALES = tuple(f.name for f in fields(Params)

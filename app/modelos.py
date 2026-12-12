@@ -26,7 +26,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 NIVELES_SEVERIDAD = ("Baja", "Media", "Alta")
 ROLES_ROI = ("calibracion", "prueba", "sin_asignar")
 LADOS = ("derecha", "izquierda", "centro")
-ORIGENES_ROI = ("manual", "csv", "geojson", "gpkg")
+ORIGENES_ROI = ("manual", "csv", "geojson", "gpkg", "automatico")
 ESTADOS_EJECUCION = ("completada", "cancelada", "error")
 ALCANCES = ("tramo", "roi", "ventana")
 

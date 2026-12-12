@@ -61,7 +61,7 @@ incluye `ejemplo/` (ver `pavimento_tesis.spec`).
 
 ```
 pip install -r requirements.txt
-pytest                 # 437 con pantalla (xvfb-run -a pytest en Linux sin pantalla); las de Tk se omiten solas. ~3 min
+pytest                 # 471 con pantalla (xvfb-run -a pytest en Linux sin pantalla); las de Tk se omiten solas. ~3 min
 xvfb-run -a pytest     # Linux sin pantalla: ejecuta también las 10 pruebas de widgets
 pytest -m lento        # además: vía de 100 000 x 2 000 px con ambos métodos (~3 min), mide el pico de RAM
 python -m scripts.comparar_rendimiento   # tiempo y RAM de 'actual' y 'sun', cada uno en un proceso aparte

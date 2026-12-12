@@ -17,6 +17,9 @@ pytest
 # Opcional: lectura REAL por ventanas de GeoTIFF y georreferenciación (sin él se usa OpenCV, con tope de tamaño;
 # sin rasterio no hay georreferenciación y solo se pueden importar ROI/eje en píxeles)
 # rasterio
+# Ortomosaicos GeoTIFF grandes (>120 Mpx, p. ej. 1 km de vía a 1.5 cm/px) SIN rasterio: tifffile (ya lo instala scikit-image)
+# + imagecodecs (descompresión LZW/JPEG de los GeoTIFF de fotogrametría). Con rasterio no hace falta.
+imagecodecs
 # Solo para verificar las pruebas contra una implementación independiente (se omiten si no están):
 # pyproj
 # geopandas

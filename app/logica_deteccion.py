@@ -24,6 +24,7 @@ from app.logica_comun import ErrorNoEncontrado, ErrorValidacion, obtener
 from app.modelos import (ROI, CaracteristicaROI, Deteccion, EjecucionAnalisis, RendimientoEjecucion)
 from app.nucleo import pipeline
 from app.nucleo.calidad import mascara_valida
+from app.nucleo.calzada import MascaraPoligono
 from app.nucleo.caracteristicas import caracteristicas_region
 from app.nucleo.eje_via import EjeVia as EjeNucleo
 from app.nucleo.estructuras import AnalisisCancelado, ResultadoAnalisis
@@ -52,6 +53,7 @@ class Trabajo:
     margen_m: float = 1.0
     provisional: bool = True
     caracteristicas: bool = True
+    poligono_px: Optional[list] = None            # polígono de la ROI (px): solo se analiza dentro de él
 
     @property
     def etiqueta(self):
@@ -83,12 +85,14 @@ def preparar_analisis(tramo, roi_id=None, region=None, metodo="actual", params=N
             raise ErrorValidacion(f"No se encuentra el ortomosaico: {t.ortomosaico_ruta}")
         tid, ruta, gsd, tr = t.id, t.ortomosaico_ruta, t.gsd_cm, t.transformacion
         ancho, alto = t.ancho_px, t.alto_px
-        rcod = None
+        rcod, poligono = None, None
         if roi_id is not None:
             r = obtener(s, ROI, roi_id, "ROI")
             if r.tramo_id != tid:
                 raise ErrorValidacion({"roi_id": "la ROI es de otro tramo"})
             reg, alcance, rcod = r.region, "roi", r.codigo
+            if r.poligono_px and len(r.poligono_px) >= 3:
+                poligono = [list(map(float, v)) for v in r.poligono_px]
         elif region is not None:
             reg, alcance = tuple(int(round(v)) for v in region), "ventana"
         else:
@@ -102,7 +106,7 @@ def preparar_analisis(tramo, roi_id=None, region=None, metodo="actual", params=N
                    roi_codigo=rcod, eje=eje, transformacion=tr, tesela_px=int(logica_configuracion.obtener("tesela_px")),
                    margen_m=float(logica_configuracion.obtener("margen_m")),
                    provisional=logica_configuracion.es_provisional(p, metodo),
-                   caracteristicas=caracteristicas and alcance == "roi")
+                   caracteristicas=caracteristicas and alcance == "roi", poligono_px=poligono)
 
 
 # ------------------------------------------------------------------------------------ 2. ejecutar
@@ -113,9 +117,10 @@ def ejecutar_trabajo(trabajo, cancelar=None, progreso=None):
     lector = abrir(trabajo.ruta, gsd_cm=trabajo.params.gsd_cm)
     try:
         eje = EjeNucleo.desde_dict(trabajo.eje) if trabajo.eje else None
+        mascara = MascaraPoligono(trabajo.poligono_px) if trabajo.poligono_px else None
         res = pipeline.analizar_region(lector, trabajo.region, trabajo.params, eje=eje, margen_m=trabajo.margen_m,
-                                       tesela_px=trabajo.tesela_px, metodo=trabajo.metodo, cancelar=cancelar,
-                                       progreso=progreso)
+                                       tesela_px=trabajo.tesela_px, metodo=trabajo.metodo, mascara_via=mascara,
+                                       cancelar=cancelar, progreso=progreso)
         carac, adv = None, []
         if trabajo.caracteristicas:
             x0, y0, x1, y1 = res.region
@@ -124,8 +129,9 @@ def ejecutar_trabajo(trabajo, cancelar=None, progreso=None):
             else:
                 if cancelar is not None and cancelar.is_set():
                     raise AnalisisCancelado("Análisis cancelado por el usuario")
+                via = None if mascara is None else mascara.leer(*res.region)[0][..., 0] > 127
                 carac = caracteristicas_region(lector, res.region,
-                                               lambda rgb, nd: mascara_valida(rgb, trabajo.params, nd))
+                                               lambda rgb, nd: mascara_valida(rgb, trabajo.params, nd, via))
         medidor.__exit__(None, None, None)
         return ResultadoTrabajo(res, time.perf_counter() - t0, carac, adv,
                                 (medidor.base_mb, medidor.pico_mb, medidor.adicional_mb))

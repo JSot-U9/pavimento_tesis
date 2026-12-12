@@ -12,6 +12,8 @@ from app.logica_comun import (Campo, ErrorNoEncontrado, ErrorValidacion, esquema
 from app.modelos import (ROI, EjeVia, EjecucionAnalisis, GCP, Inspeccion, Tramo, VueloUAV)
 from app.nucleo import eje_via as _eje
 from app.nucleo.geo import Transformacion
+from app.nucleo import eje_automatico as _eje_auto, metadatos_dron
+from app.nucleo.estructuras import ErrorLectura
 from app.nucleo.lectura import abrir
 
 CAMPOS_TRAMO = (
@@ -134,6 +136,12 @@ def asignar_ortomosaico(tramo, ruta, gsd_cm=None, transformacion=None, epsg=None
         datos = dict(ancho=lector.ancho, alto=lector.alto, epsg=lector.epsg)
     finally:
         lector.cerrar()
+    adv = []
+    if not gsd:
+        meta = metadatos_dron.leer_metadatos(ruta)           # foto de dron: la escala se puede ESTIMAR de sus metadatos
+        if meta is not None and meta.gsd_estimado_cm:
+            gsd = meta.gsd_estimado_cm
+            adv.append(metadatos_dron.texto_estimacion(meta))
     if not gsd:
         raise ErrorValidacion({"gsd_cm": "el archivo no indica la resolución: indíquela (cm/píxel)"})
     if not 0.05 <= gsd <= 100:
@@ -143,7 +151,6 @@ def asignar_ortomosaico(tramo, ruta, gsd_cm=None, transformacion=None, epsg=None
         Transformacion(*tr)._det()
     if epsg is not None:
         datos["epsg"] = int(epsg)
-    adv = []
     with basedatos.nueva_sesion() as s:
         t = _resolver(s, tramo)
         cambia = (t.ancho_px, t.alto_px) not in ((None, None), (datos["ancho"], datos["alto"]))
@@ -159,6 +166,47 @@ def asignar_ortomosaico(tramo, ruta, gsd_cm=None, transformacion=None, epsg=None
         t.transformacion, t.epsg = tr, datos["epsg"]
         s.flush()
         return {**t.a_dict(), "advertencias": adv}
+
+
+def informacion_foto(ruta):
+    """Datos de vuelo de una foto de dron (para rellenar el GSD al elegir el archivo), o None si no es una foto de dron."""
+    meta = metadatos_dron.leer_metadatos(ruta)
+    if meta is None:
+        return None
+    return {**meta.a_dict(), "texto": metadatos_dron.texto_estimacion(meta)}
+
+
+def fijar_gsd(tramo, gsd_cm):
+    """Cambia la resolución (cm/px) del tramo. No toca los píxeles de las ROI ni del eje; lo que depende de la escala
+    (áreas, longitudes y progresivas ya calculadas) hay que recalcularlo, y se avisa."""
+    try:
+        g = float(gsd_cm)
+    except (TypeError, ValueError):
+        raise ErrorValidacion({"gsd_cm": f"'{gsd_cm}' no es un número"}) from None
+    if not 0.05 <= g <= 100:
+        raise ErrorValidacion({"gsd_cm": f"{g:g} cm/px fuera del rango razonable (0.05-100)"})
+    with basedatos.nueva_sesion() as s:
+        t = _resolver(s, tramo)
+        if not t.ortomosaico_ruta:
+            raise ErrorValidacion({"gsd_cm": "el tramo no tiene ortomosaico asignado"})
+        anterior = t.gsd_cm
+        n_ejec = s.scalar(select(func.count()).select_from(EjecucionAnalisis).where(EjecucionAnalisis.tramo_id == t.id))
+        t.gsd_cm = g
+        s.flush()
+        adv = []
+        if anterior and abs(anterior - g) / anterior > 1e-6 and n_ejec:
+            adv.append(f"hay {n_ejec} análisis hechos con {anterior:g} cm/px: sus longitudes y áreas no corresponden a la "
+                       f"nueva escala; vuelva a analizar. Las progresivas de las ROI ya creadas tampoco se recalculan")
+        return {**t.a_dict(), "gsd_anterior_cm": anterior, "advertencias": adv}
+
+
+def calibrar_escala(tramo, distancia_px, distancia_m):
+    """Fija el GSD midiendo en la imagen algo de tamaño conocido: `distancia_px` píxeles = `distancia_m` metros."""
+    try:
+        g = metadatos_dron.gsd_desde_referencia(distancia_px, distancia_m)
+    except (TypeError, ValueError) as e:
+        raise ErrorValidacion({"distancia_m": str(e)}) from None
+    return fijar_gsd(tramo, g)
 
 
 # ------------------------------------------------------------------------------------ eje de vía
@@ -202,6 +250,28 @@ def definir_eje(tramo, vertices, sistema="px", progresiva_inicial_m=None, origen
         s.add(e)
         s.flush()
         return {**e.a_dict(), "advertencias": adv}
+
+
+def eje_automatico(tramo, progresiva_inicial_m=None):
+    """Deduce el eje de la forma de los datos del ortomosaico (corredor de la vía) y lo guarda (origen 'automatico').
+
+    Sentido: de izquierda a derecha de la imagen (o de arriba a abajo). Requiere zonas sin datos alrededor de la vía."""
+    t = obtener_tramo(tramo)
+    if not t.get("ortomosaico_ruta"):
+        raise ErrorValidacion({"ortomosaico": "el tramo no tiene ortomosaico asignado"})
+    lector = abrir(t["ortomosaico_ruta"], gsd_cm=t["gsd_cm"])
+    try:
+        vertices = _eje_auto.eje_automatico(lector)
+    except ErrorLectura as e:
+        raise ErrorValidacion({"eje": str(e)}) from e
+    finally:
+        lector.cerrar()
+    r = definir_eje(tramo, [(float(x), float(y)) for x, y in vertices], sistema="px",
+                    progresiva_inicial_m=progresiva_inicial_m, origen="automatico")
+    r["advertencias"] = list(r.get("advertencias", [])) + [
+        "Eje deducido de la forma del ortomosaico (línea media del corredor), de izquierda a derecha de la imagen. "
+        "Compruébelo en el visor; si el sentido o el trazo no son los que quiere, dibuje o importe otro."]
+    return r
 
 
 def obtener_eje(tramo):

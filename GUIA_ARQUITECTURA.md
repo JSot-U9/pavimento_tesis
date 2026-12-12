@@ -203,5 +203,18 @@ Oferta: `logica_tutorial.debe_ofrecer()` = BD sin tramos y `Configuracion['tutor
 Reglas: el avance sale de la BD (no hay contador aparte), así que sirve igual si el usuario hizo el paso a mano; el tutorial solo
 funciona con una BD en archivo (para poder volver); `VistaReportes.generar(con_vista_previa=False)` permite al tutorial generar sin el diálogo.
 
+## Fotos de dron reales (ortofotos de 1-3 cm/px)
+- `nucleo/metadatos_dron.py`: lee el XMP de DJI (sin decodificar la imagen) y estima el GSD (altura relativa / focal px). Es solo
+  una estimación (la altura es sobre el despegue): `gsd_desde_referencia` y `logica_tramos.calibrar_escala` fijan la escala
+  midiendo algo conocido; el visor tiene la herramienta *Medir*.
+- `nucleo/calzada.py`: máscara automática de calzada (croma + luminancia relativa al asfalto de la región + margen) y
+  `MascaraPoligono` para ROI poligonales. La referencia de luminancia se acumula en una pasada previa sobre ≤16 teselas
+  (`AcumuladorReferencia`) para que el resultado no dependa de la tesela.
+- Esquema de parámetros **v3** (`calzada_*`, `grieta_long_min_px`, `grieta_recta_larga_m`, `grieta_rectitud_min`). Las ejecuciones
+  v1/v2 se reproducen sin esas reglas (`p.version >= 3`), así que su resultado y su huella no cambian.
+- `ROI.poligono_px` ahora se respeta: `Trabajo.poligono_px` -> `MascaraPoligono` como `mascara_via`; `area_m2` usa el polígono.
+- No se añadieron columnas a la BD (no hay migraciones): el origen "estimado" del GSD se deduce comparando con los metadatos.
+- Valores `calzada_*` PROVISIONALES: ajustados a la vista con 2 fotos de un Mavic 3E (`tests/datos/dji_recorte.jpg`).
+
 ## Pendiente
 Nada de código previsto. Ver `CHECKLIST_TESIS.md` (recalibración con T1–T3 y decisiones abiertas).

@@ -8,7 +8,7 @@ La interfaz no se congela: el análisis corre en el hilo de `tareas.GestorTareas
 con `after` y es `PresentadorAnalisis.sondear()` quien guarda el resultado en la BD (hilo principal).
 """
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 
 from app.nucleo.estructuras import TIPOS
 from app.ui import estilos
@@ -52,7 +52,8 @@ class VistaAnalisis(ttk.Frame):
         der = ttk.PanedWindow(pan, orient="vertical")
         pan.add(der, weight=1)
         self.visor = VisorOrtomosaico(der, al_roi=self._roi_dibujada, al_eje=self._eje_dibujado,
-                                      al_ventana=self._ventana_dibujada, al_seleccion=self._det_en_visor)
+                                      al_ventana=self._ventana_dibujada, al_seleccion=self._det_en_visor,
+                                      al_roi_poligono=self._roi_poligono_dibujado, al_medida=self._medida_dibujada)
         der.add(self.visor, weight=3)
         der.add(self._resultados(der), weight=2)
         self.panel_roi = PanelROI(self.nb, self.ctx, al_cambiar=self._rois_cambiaron, al_ir=self._ir_region)
@@ -203,6 +204,33 @@ class VistaAnalisis(ttk.Frame):
         self.panel_roi.fijar_region(region)
         self.visor.fijar_modo("mover")
 
+    def _roi_poligono_dibujado(self, vertices):
+        self.nb.select(self.panel_roi)
+        self.panel_roi.fijar_poligono(vertices)
+        self.visor.fijar_modo("mover")
+
+    def _medida_dibujada(self, distancia_px, p0, p1):
+        """Dos clics de la herramienta Medir: ofrece fijar la escala con la distancia real (m) de lo medido."""
+        t = self._tramo
+        if not t or not t.get("ortomosaico_ruta"):
+            return
+        actual = distancia_px * t["gsd_cm"] / 100.0
+        txt = simpledialog.askstring(
+            "Medir / fijar escala",
+            f"Distancia medida: {distancia_px:,.0f} px = {actual:.2f} m con la escala actual ({t['gsd_cm']:g} cm/px).\n\n"
+            "Para CORREGIR la escala escriba la distancia REAL en metros (p. ej. 4.4 para el largo de un auto,\n"
+            "3.5 para un carril). Cancele si solo quería medir.", parent=self)
+        if not txt:
+            return
+        r = self.tramos.calibrar_escala(t["id"], distancia_px, txt)
+        if not r.ok:
+            messagebox.showwarning("Escala", r.texto_errores(), parent=self)
+            return
+        msg = f"Escala fijada en {r.datos['gsd_cm']:g} cm/px (antes {r.datos['gsd_anterior_cm']:g})."
+        if r.datos.get("advertencias"):
+            msg += "\n\n" + "\n".join("• " + a for a in r.datos["advertencias"])
+        messagebox.showinfo("Escala", msg, parent=self)
+
     def _ventana_dibujada(self, region):
         for v, x in zip(self.win, region):
             v.set(str(x))
@@ -267,6 +295,12 @@ class VistaAnalisis(ttk.Frame):
         if a == "rol":
             return a, {"rol": self.cb_rol.get()}
         return a, {}
+
+    def analizar_rol(self, rol):
+        """Analiza todas las ROI de un rol (lo usa el flujo de un solo archivo)."""
+        self.alcance.set("rol")
+        self.cb_rol.set(rol)
+        self.analizar()
 
     def analizar(self):
         self.msg.ocultar()

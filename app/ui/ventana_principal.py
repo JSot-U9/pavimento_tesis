@@ -91,7 +91,8 @@ class VentanaPrincipal(tk.Tk):
         self.bind("<F1>", lambda e: self.iniciar_tutorial())
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True, padx=6, pady=6)
-        self.v_tramos = VistaTramos(self.nb, self.ctx, ir_a_visor=self.ir_a_visor)
+        self.v_tramos = VistaTramos(self.nb, self.ctx, ir_a_visor=self.ir_a_visor,
+                                 analizar_secciones=self.analizar_secciones)
         self.v_fichas = VistaFichas(self.nb, self.ctx)
         self.v_analisis = VistaAnalisis(self.nb, self.ctx, gestor)
         self.nb.add(self.v_tramos, text="Tramos")
@@ -138,6 +139,11 @@ class VentanaPrincipal(tk.Tk):
 
     def _ocupado(self):
         return self.v_analisis.pres.ocupado or self.v_validacion.pc.ocupado or self.v_reportes.pres.ocupado or self.v_metodos.pres.ocupado
+
+    def analizar_secciones(self, tramo_id):
+        self.ctx.fijar_tramo(tramo_id)
+        self.nb.select(self.v_analisis)
+        self.v_analisis.analizar_rol("sin_asignar")
 
     def ir_a_visor(self, modo="mover"):
         self.nb.select(self.v_analisis)

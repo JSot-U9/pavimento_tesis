@@ -13,6 +13,8 @@ Interfaz común de todos los lectores:
 
 Lectores:
   - LectorRasterio: lectura real por ventanas (GeoTIFF). Requiere `rasterio` (opcional).
+  - LectorTifffile: GeoTIFF por teselas SIN rasterio (usa `tifffile`, que ya instala scikit-image; para compresión LZW/
+                    JPEG/Deflate-predictor necesita además `imagecodecs`). Lee la georreferenciación de las etiquetas GeoTIFF.
   - LectorOpenCV:   alternativa sin rasterio. OpenCV/Pillow DECODIFICAN LA IMAGEN COMPLETA (no hay
                     lectura parcial para PNG/JPG), así que se limita por tamaño: si la imagen
                     supera `max_pixeles` se rechaza con un mensaje que explica cómo convertirla.
@@ -33,6 +35,13 @@ try:                                    # opcional
 except ImportError:                     # pragma: no cover
     rasterio = None
     HAY_RASTERIO = False
+
+try:                                    # opcional
+    import tifffile
+    HAY_TIFFFILE = True
+except ImportError:                     # pragma: no cover
+    tifffile = None
+    HAY_TIFFFILE = False
 
 # Límite del respaldo OpenCV: ~120 Mpx = ~360 MB de RGB (más la copia temporal de decodificación).
 MAX_PIXELES_OPENCV = 120_000_000
@@ -144,15 +153,145 @@ class LectorRasterio:
             self._ds = None
 
 
+class LectorTifffile:
+    """GeoTIFF por teselas con `tifffile` (sin rasterio). Solo TIFF en teselas (o en tiras) con píxeles entrelazados.
+
+    Solo se decodifican las teselas que cruzan la ventana pedida. Un cuarto canal declarado como alfa (o la etiqueta
+    GDAL_NODATA) marca los píxeles sin datos, igual que `dataset_mask` de rasterio."""
+
+    def __init__(self, ruta):
+        if not HAY_TIFFFILE:
+            raise ErrorLectura("tifffile no está instalado (pip install tifffile)")
+        try:
+            self._tf = tifffile.TiffFile(ruta)
+            pag = self._tf.pages[0]
+        except Exception as e:
+            raise ErrorLectura(f"No se pudo abrir {ruta}: {e}") from e
+        self._pag, self._fh = pag, self._tf.filehandle
+        if not pag.is_tiled or pag.planarconfig != 1 or pag.samplesperpixel < 3 or pag.bitspersample not in (8, 16):
+            self.cerrar()
+            raise ErrorLectura("LectorTifffile solo lee GeoTIFF en teselas, RGB(A) entrelazado de 8 o 16 bits")
+        self.alto, self.ancho = pag.imagelength, pag.imagewidth
+        self._nodata_valor = self._valor_nodata(pag)
+        self._alfa = pag.samplesperpixel == 4 and len(pag.extrasamples) == 1 and int(pag.extrasamples[0]) in (1, 2)
+        self._comprobar_decodificador()
+        self.transformacion, self.gsd_cm, self.epsg = self._georreferencia(pag)
+
+    @staticmethod
+    def _valor_nodata(pag):
+        t = pag.tags.get(42113)                                           # GDAL_NODATA (texto)
+        try:
+            return float(str(t.value).strip("\x00 ")) if t is not None else None
+        except ValueError:
+            return None
+
+    def _comprobar_decodificador(self):
+        try:                                                              # una tesela de prueba: falla pronto y claro
+            self._tesela(0)
+        except Exception as e:
+            self.cerrar()
+            raise ErrorLectura(f"No se pueden decodificar las teselas del TIFF ({e}). Instale 'imagecodecs' "
+                               f"(pip install imagecodecs) o 'rasterio'.") from e
+
+    @staticmethod
+    def _georreferencia(pag):
+        tags = pag.tags
+        escala, punto, modelo = (tags.get(n) for n in (33550, 33922, 34264))
+        tr = None
+        if modelo is not None and len(modelo.value) == 16:
+            m = modelo.value
+            tr = Transformacion(m[0], m[1], m[3], m[4], m[5], m[7])
+        elif escala is not None and punto is not None and len(punto.value) >= 6:
+            sx, sy = escala.value[0], escala.value[1]
+            i, j, _, x, y, _ = punto.value[:6]
+            tr = Transformacion(sx, 0.0, x - i * sx, 0.0, -sy, y + j * sy)
+        epsg = None
+        try:
+            epsg = int(pag.geotiff_tags.get("ProjectedCSTypeGeoKey") or 0) or None
+        except Exception:
+            epsg = None
+        proyectado = epsg is not None and epsg != 32767
+        gsd = abs(tr.a) * 100.0 if (tr is not None and proyectado) else None
+        return tr, gsd, epsg
+
+    def _tesela(self, idx):
+        pag = self._pag
+        self._fh.seek(pag.dataoffsets[idx])
+        datos = self._fh.read(pag.databytecounts[idx])
+        seg = pag.decode(datos, idx)[0]                                   # (1, th, tw, bandas)
+        return seg[0]
+
+    def leer(self, x0, y0, x1, y1):
+        x0, y0, x1, y1 = _recortar(x0, y0, x1, y1, self.ancho, self.alto)
+        pag = self._pag
+        tw, th = pag.tilewidth, pag.tilelength
+        por_fila = -(-self.ancho // tw)
+        n = pag.samplesperpixel
+        out = np.zeros((y1 - y0, x1 - x0, n), dtype=pag.dtype)
+        for ty in range(y0 // th, (y1 - 1) // th + 1):
+            for tx in range(x0 // tw, (x1 - 1) // tw + 1):
+                idx = ty * por_fila + tx
+                if pag.databytecounts[idx] == 0:
+                    continue
+                t = self._tesela(idx)
+                ax, ay = max(x0, tx * tw), max(y0, ty * th)
+                bx, by = min(x1, tx * tw + tw), min(y1, ty * th + th)
+                out[ay - y0:by - y0, ax - x0:bx - x0] = t[ay - ty * th:by - ty * th, ax - tx * tw:bx - tx * tw, :n]
+        rgb = np.ascontiguousarray(_a_uint8(out[..., :3]))
+        nodata = None
+        if self._alfa:
+            m = out[..., 3] == 0
+            nodata = m if m.any() else None
+        elif self._nodata_valor is not None:
+            m = np.all(out[..., :3] == self._nodata_valor, axis=-1)
+            nodata = m if m.any() else None
+        return rgb, nodata
+
+    def leer_reducido(self, region, salida, bloque=2048):
+        """RGB de `region` reducido a `salida` = (ancho, alto), leyendo por bloques (memoria acotada: sirve para la
+        miniatura de un mosaico de cientos de Mpx)."""
+        x0, y0, x1, y1 = _recortar(*region, self.ancho, self.alto)
+        sw, sh = max(1, int(salida[0])), max(1, int(salida[1]))
+        w, h = x1 - x0, y1 - y0
+        sx, sy = sw / float(w), sh / float(h)
+        out = np.zeros((sh, sw, 3), np.uint8)
+        for by in range(y0, y1, bloque):
+            for bx in range(x0, x1, bloque):
+                ex, ey = min(bx + bloque, x1), min(by + bloque, y1)
+                rgb, _ = self.leer(bx, by, ex, ey)
+                ox0, ox1 = int(round((bx - x0) * sx)), int(round((ex - x0) * sx))
+                oy0, oy1 = int(round((by - y0) * sy)), int(round((ey - y0) * sy))
+                if ox1 > ox0 and oy1 > oy0:
+                    out[oy0:oy1, ox0:ox1] = cv2.resize(rgb, (ox1 - ox0, oy1 - oy0), interpolation=cv2.INTER_AREA)
+        return out
+
+    def cerrar(self):
+        if getattr(self, "_tf", None) is not None:
+            self._tf.close()
+            self._tf = None
+
+
+def _tiff_en_teselas(ruta):
+    """True si el TIFF está organizado en teselas y se puede leer por ventanas con tifffile."""
+    try:
+        with tifffile.TiffFile(ruta) as tf:
+            pag = tf.pages[0]
+            return bool(pag.is_tiled and pag.planarconfig == 1 and pag.samplesperpixel >= 3)
+    except Exception:
+        return False
+
+
 def abrir(ruta, gsd_cm=None, max_pixeles_opencv=MAX_PIXELES_OPENCV):
     """Abre un ortomosaico con el mejor lector disponible.
 
-    GeoTIFF + rasterio -> lectura por ventanas. Cualquier otro caso -> LectorOpenCV (con tope).
+    GeoTIFF + rasterio -> lectura por ventanas; GeoTIFF en teselas + tifffile -> también por ventanas. Cualquier otro caso -> LectorOpenCV (con tope).
     Si `gsd_cm` se indica, sustituye al del archivo."""
     if not os.path.isfile(ruta):
         raise ErrorLectura(f"No existe el archivo: {ruta}")
     if ruta.lower().endswith(EXTENSIONES_TIFF) and HAY_RASTERIO:
         lector = LectorRasterio(ruta)
+    elif ruta.lower().endswith(EXTENSIONES_TIFF) and HAY_TIFFFILE and _tiff_en_teselas(ruta):
+        lector = LectorTifffile(ruta)
     else:
         lector = LectorOpenCV(ruta, gsd_cm=gsd_cm, max_pixeles=max_pixeles_opencv)
     if gsd_cm:

@@ -7,6 +7,7 @@ vía. Toda la lógica está en `PresentadorTramos`; aquí solo hay widgets.
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from app import logica_automatico
 from app.ui import dialogo_reporte
 from app.ui.presentadores import formularios
 from app.ui.presentadores.p_tramos import COLUMNAS, PresentadorTramos
@@ -14,9 +15,10 @@ from app.ui.widgets import Banner, FormularioEsquema, FrameDesplazable, TablaTre
 
 
 class VistaTramos(ttk.Frame):
-    def __init__(self, master, ctx, ir_a_visor=None):
+    def __init__(self, master, ctx, ir_a_visor=None, analizar_secciones=None):
         super().__init__(master, padding=8)
         self.ctx, self.pres, self.ir_a_visor = ctx, PresentadorTramos(ctx), ir_a_visor
+        self.analizar_secciones = analizar_secciones
         self._id = None
         self._construir()
         ctx.suscribir("tramos", self.recargar)
@@ -36,6 +38,8 @@ class VistaTramos(ttk.Frame):
         self.tabla.pack(fill="both", expand=True)
         b = ttk.Frame(izq)
         b.pack(fill="x", pady=(6, 0))
+        ttk.Button(izq, text="Analizar una imagen (JPG / TIF)…", style="Accion.TButton",
+                   command=self.analizar_imagen).pack(fill="x", pady=(0, 6))
         ttk.Button(b, text="Nuevo tramo", command=self.nuevo).pack(side="left")
         ttk.Button(b, text="Eliminar", style="Peligro.TButton", command=self.eliminar).pack(side="left", padx=6)
         pan.add(izq, weight=1)
@@ -63,7 +67,7 @@ class VistaTramos(ttk.Frame):
         ttk.Button(fo, text="Examinar…", command=self._examinar).grid(row=1, column=3)
         ttk.Label(fo, text="GSD (cm/px)").grid(row=2, column=0, sticky="w", pady=(6, 0))
         ttk.Entry(fo, textvariable=self.gsd, width=10).grid(row=2, column=1, sticky="w", padx=6, pady=(6, 0))
-        ttk.Label(fo, text="Solo si el archivo no lo indica (PNG/JPG)", style="Suave.TLabel").grid(
+        ttk.Label(fo, text="Solo si el archivo no lo indica (PNG/JPG; en fotos de dron se estima)", style="Suave.TLabel").grid(
             row=2, column=2, columnspan=2, sticky="w", pady=(6, 0))
         ttk.Label(fo, text="EPSG").grid(row=3, column=0, sticky="w", pady=(6, 0))
         ttk.Entry(fo, textvariable=self.epsg, width=10).grid(row=3, column=1, sticky="w", padx=6, pady=(6, 0))
@@ -79,6 +83,8 @@ class VistaTramos(ttk.Frame):
             row=1, column=0, sticky="w", pady=(8, 0))
         ttk.Button(fe, text="Dibujar en el visor…", command=lambda: self._dibujar_eje()).grid(
             row=1, column=1, sticky="w", padx=8, pady=(8, 0))
+        ttk.Button(fe, text="Generar automático (forma del mosaico)", command=self.eje_automatico).grid(
+            row=1, column=2, sticky="w", pady=(8, 0))
         self.aviso_eje = Banner(fe).poner_en_grid(row=2, column=0, columnspan=3, sticky="ew", pady=(6, 0))
         self._habilitar(False)
 
@@ -168,9 +174,42 @@ class VistaTramos(ttk.Frame):
 
     def _examinar(self):
         r = filedialog.askopenfilename(parent=self, title="Ortomosaico",
-                                       filetypes=[("Ortomosaico", "*.tif *.tiff *.png *.jpg *.jpeg"), ("Todos", "*.*")])
+                                       filetypes=logica_automatico.FILTRO_ARCHIVOS)
         if r:
             self.ruta.set(r)
+            f = self.pres.informacion_foto(r)
+            if f.ok and f.datos:                       # foto de dron: explicar de dónde saldría la escala
+                self.aviso_orto.mostrar("Foto de dron detectada.\n" + f.datos["texto"] +
+                                        "\nSi deja el GSD vacío se usará esa estimación.", "aviso")
+            else:
+                self.aviso_orto.ocultar()
+
+    def analizar_imagen(self):
+        """Flujo de un solo archivo: elige JPG/TIF → tramo + eje + secciones → analiza todo."""
+        pedido = dialogo_reporte.DialogoImportar(
+            self, "Analizar una imagen", logica_automatico.FILTRO_ARCHIVOS,
+            [("gsd", "Escala en cm/px (vacío = la del archivo)", "texto", (), ""),
+             ("seccion", "Longitud de cada sección (m)", "texto", (), "20")],
+            boton="Preparar y analizar").abrir()
+        if not pedido:
+            return
+        ruta, op = pedido
+        self.config(cursor="watch")
+        self.update_idletasks()
+        try:
+            r = self.pres.analizar_imagen(ruta, op["gsd"], op["seccion"])
+        finally:
+            self.config(cursor="")
+        if not r.ok:
+            messagebox.showerror("No se pudo preparar la imagen", r.texto_errores(), parent=self)
+            return
+        d = r.datos
+        txt = f"Se crearon {d['n_rois']} secciones de análisis."
+        if d["advertencias"]:
+            txt += "\n\n" + "\n".join("• " + a for a in d["advertencias"])
+        messagebox.showinfo("Imagen preparada", txt + "\n\nSe analizarán ahora todas las secciones.", parent=self)
+        if self.analizar_secciones:
+            self.analizar_secciones(d["tramo"]["id"])
 
     def asignar(self):
         if self._id is None:
@@ -201,6 +240,22 @@ class VistaTramos(ttk.Frame):
         r = self.pres.importar_eje(self._id, ruta, op["sistema"], op["prog"])
         if not r.ok:
             self.aviso_eje.mostrar("No se pudo importar el eje:\n" + r.texto_errores(), "error")
+            return
+        self._info()
+        self.aviso_eje.mostrar("\n".join(r.advertencias), "aviso") if r.advertencias else self.aviso_eje.ocultar()
+
+    def eje_automatico(self):
+        if self._id is None:
+            messagebox.showinfo("Eje de vía", "Primero guarde el tramo y asigne el ortomosaico.", parent=self)
+            return
+        self.config(cursor="watch")
+        self.update_idletasks()
+        try:
+            r = self.pres.eje_automatico(self._id)
+        finally:
+            self.config(cursor="")
+        if not r.ok:
+            self.aviso_eje.mostrar("No se pudo generar el eje:\n" + r.texto_errores(), "error")
             return
         self._info()
         self.aviso_eje.mostrar("\n".join(r.advertencias), "aviso") if r.advertencias else self.aviso_eje.ocultar()

@@ -36,6 +36,28 @@ Arriba de la ventana está el **tramo activo**: todas las pestañas trabajan con
    verá un aviso: podrá trabajar, pero **no podrá exportar a QGIS con coordenadas del mapa**.
 3. El programa nunca carga el ortomosaico entero: dibuja una miniatura y lee solo lo que se ve.
 
+#### Ortomosaicos GeoTIFF grandes (corredor de una carretera)
+- Un GeoTIFF se lee por teselas (nunca entero), con `rasterio` o, si no está instalado, con `tifffile` + `imagecodecs`
+  (`pip install imagecodecs`). Sin ninguno de los dos, un mosaico de más de 120 Mpx se rechaza con instrucciones.
+- Las zonas sin datos (canal alfa o negro puro) se ignoran, y se excluye un margen de 30 cm junto a su borde: los
+  mosaicos de fotogrametría traen ahí una franja clara que se confundía con baches (`borde_nodata_m`).
+- **Eje automático**: si el mosaico es solo el corredor de la vía, el botón *Generar automático (forma del mosaico)* de
+  *Tramos › Eje de vía* traza la línea media en unos segundos, de izquierda a derecha de la imagen. Sin eje, en una vía
+  con curvas no se puede clasificar grietas longitudinales/transversales. Revíselo en el visor.
+- Una vía de ~1 km a 1.5 cm/px ocupa unos 66 000 px de largo; el análisis procesa teselas y tarda del orden de segundos
+  por cada 100 Mpx de mosaico con datos.
+
+#### Fotos de dron (JPG de DJI) y escala
+Una foto de dron no trae los cm/píxel como un GeoTIFF. Si deja el GSD vacío, el programa lo **estima** con los metadatos
+de la foto (altura de vuelo / distancia focal en píxeles) y se lo advierte. **Esa estimación puede estar muy lejos de la
+realidad**: DJI mide la altura desde el punto de despegue, no desde la calzada. En las fotos de prueba (vía en ladera,
+Cusco) da 0.90 cm/px, pero un auto de 4.4 m mide ~255 px, es decir ~1.7 cm/px. Antes de analizar:
+1. En *Análisis*, herramienta **Medir**: clic en los dos extremos de algo de tamaño conocido (largo de un auto, ancho de
+   carril, separación de marcas) y escriba la distancia real en metros. El programa fija el GSD y avisa si ya había análisis.
+2. Si trabaja con un ortomosaico generado por fotogrametría, use el GSD que informa ese programa (usa el modelo del terreno).
+A 1.5-2 cm/px **no se ven grietas de 1-3 mm**: solo grietas gruesas, piel de cocodrilo y baches. Las áreas y longitudes sí
+son medibles, el ancho de grieta no es fiable.
+
 ### 3 · Eje de vía (pestaña *Tramos* o el visor)
 El eje es una polilínea a lo largo de la calzada; de él salen la **progresiva**, el **lado de la vía** y el ángulo con el
 que se decide si una grieta es longitudinal o transversal.
@@ -47,6 +69,14 @@ que se decide si una grieta es longitudinal o transversal.
 Una **ROI** es un rectángulo del ortomosaico donde el campo registró algo (o nada: tipo `sano`).
 1. **Importar** las ROI desde la capa de QGIS (CSV/GeoJSON/GPKG) — hay **vista previa** con errores y advertencias antes de
    confirmar — o dibujarlas con *Dibujar ROI*.
+   En una vía con curvas use **ROI poligonal** (clic en cada vértice, Enter para cerrar): solo se analiza dentro del polígono
+   y el área de la ROI es la del polígono.
+   En ortofotos reales el programa excluye solo, dentro de la ROI, lo que **no es asfalto**: lo coloreado (vehículos de color,
+   techos, suelo, líneas amarillas), lo muy claro (marcas blancas, vehículos blancos) y lo muy oscuro (sombras, neumáticos),
+   con un margen alrededor. Se controla con los parámetros `calzada_*` (*Parámetros…*) y `calzada_auto = 0` lo desactiva.
+   Además se descartan los trazos de más de 12 m casi rectos (cables, sombras de cables, juntas), que no son grietas.
+   Límites: la cuneta o acera de concreto gris pasa como calzada (dibuje la ROI sobre el carril) y la sombra tenue de un
+   cable de pocos píxeles puede seguir saliendo; revise esas detecciones en *Validación*.
 2. Asigne el **rol**: *calibración* (se usan para ajustar los umbrales) o *prueba* (las únicas que cuentan en la
    validación). **Que no se solapen una de calibración con una de prueba**: el programa lo detecta y bloquea la validación.
    «Asignar roles» reparte automáticamente (estratificado y reproducible).
@@ -132,3 +162,13 @@ Detalles útiles:
 | IC de Wilson | intervalo de confianza al 95 % de una proporción |
 | PROVISIONAL | calculado con umbrales aún no calibrados con datos reales |
 | GSD | tamaño del píxel en el terreno (cm/píxel) |
+
+## Un solo archivo: analizar una imagen JPG o TIF
+
+Pestaña **Tramos → «Analizar una imagen (JPG / TIF)…»**. Solo se necesita la imagen (`.jpg`, `.jpeg`, `.tif`, `.tiff`); no hacen falta CSV de ROI, eje, GCP ni fichas.
+
+1. Elija el archivo. Opcional: escala en cm/px (vacío = la del GeoTIFF o la estimada de los metadatos del dron) y longitud de sección (20 m por defecto).
+2. El programa crea el tramo, deduce el eje si la imagen es un corredor de vía (zonas sin datos alrededor) y corta la vía en secciones poligonales (`S001…`). Si la imagen es un rectángulo completo (foto de dron) la divide en cuadrícula.
+3. Analiza todas las secciones y abre la pestaña Análisis con los resultados.
+
+Límites: las secciones son ROI con tipo marcador «sano» y rol «sin_asignar» (sin verificación de campo; no sirven para validar hasta que se revisen). En un JPG sin georreferencia la escala es estimada: calíbrela con la herramienta Medir. Los demás flujos (CSV, GeoJSON…) siguen disponibles.

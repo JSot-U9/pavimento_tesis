@@ -7,8 +7,9 @@ Visor del ortomosaico por ventanas (Canvas de Tk). NUNCA carga el ortomosaico en
     - la zona visible se lee del archivo en un hilo (`imagen_visor.LectorAsincrono`) ya remuestreada al
       tamaño de pantalla, y se pinta cuando llega.
 
-Herramientas: Mover (arrastrar; clic = seleccionar detección), ROI (rectángulo), Eje (polilínea: clic añade
-vértice, doble clic/Enter termina, Retroceso quita el último, Esc cancela) y Ventana (rectángulo de análisis).
+Herramientas: Mover (arrastrar; clic = seleccionar detección), ROI (rectángulo), ROI poligonal (como el eje, pero
+se cierra solo: sigue una vía con curvas), Eje (polilínea: clic añade vértice, doble clic/Enter termina, Retroceso quita el
+último, Esc cancela), Ventana (rectángulo de análisis) y Medir (dos clics: distancia; sirve para fijar la escala).
 Rueda = zoom en el cursor; botón central = desplazar en cualquier herramienta.
 La geometría vive en `visor_modelo` (sin Tk, con pruebas).
 """
@@ -24,12 +25,17 @@ from app.ui import estilos, imagen_visor as iv, visor_modelo as vm
 from app.ui.widgets import _rueda
 
 COLOR_TIPO = {t: "#%02x%02x%02x" % c for t, c in COLORES.items()}
-MODOS = (("mover", "Mover / seleccionar"), ("roi", "Dibujar ROI"), ("eje", "Dibujar eje"),
-         ("ventana", "Ventana de análisis"))
+MODOS = (("mover", "Mover / seleccionar"), ("roi", "ROI"), ("roi_poli", "ROI poligonal"), ("eje", "Dibujar eje"),
+         ("ventana", "Ventana de análisis"), ("medir", "Medir"))
+MODOS_POLILINEA = ("eje", "roi_poli")
 AYUDA = {
     "mover": "Arrastre para desplazar · rueda: zoom · clic en una detección: ver sus medidas",
     "roi": "Arrastre un rectángulo para crear una ROI",
     "eje": "Clic: añadir vértice · doble clic o Enter: terminar · Retroceso: quitar último · Esc: cancelar",
+    "roi_poli": "Clic en cada vértice del contorno de la calzada · doble clic o Enter: cerrar · Retroceso: quitar último · "
+                "Esc: cancelar",
+    "medir": "Clic en dos puntos de una distancia conocida (largo de un auto, ancho de carril…) · el segundo clic ofrece "
+             "fijar la escala",
     "ventana": "Arrastre un rectángulo: será la ventana de análisis",
 }
 REFRESCO_MS = 40
@@ -37,9 +43,11 @@ REFRESCO_MS = 40
 
 class VisorOrtomosaico(ttk.Frame):
     def __init__(self, master, al_roi=None, al_eje=None, al_ventana=None, al_seleccion=None, al_cursor=None,
-                 **kw):
+                 al_roi_poligono=None, al_medida=None, **kw):
         super().__init__(master, **kw)
         self.al_roi, self.al_eje, self.al_ventana = al_roi, al_eje, al_ventana
+        self.al_roi_poligono, self.al_medida = al_roi_poligono, al_medida
+        self._medida = None                    # ((x0, y0), (x1, y1)) en px del ortomosaico, o solo el primer punto
         self.al_seleccion, self.al_cursor = al_seleccion, al_cursor
         self.modelo: Optional[vm.ModeloVisor] = None
         self.gsd_cm = 0.5
@@ -93,7 +101,7 @@ class VisorOrtomosaico(ttk.Frame):
         c.bind("<Button-5>", self._on_rueda)
         c.bind("<Enter>", lambda e: c.focus_set())
         c.bind("<Escape>", lambda e: self.cancelar_dibujo())
-        c.bind("<Return>", lambda e: self.terminar_eje())
+        c.bind("<Return>", lambda e: self.terminar_trazo())
         c.bind("<BackSpace>", lambda e: self._quitar_vertice())
         c.bind("<plus>", lambda e: self.zoom(vm.ZOOM_PASO))
         c.bind("<minus>", lambda e: self.zoom(1 / vm.ZOOM_PASO))
@@ -218,7 +226,7 @@ class VisorOrtomosaico(ttk.Frame):
         self._ayuda.configure(text=AYUDA[self.modo])
 
     def cancelar_dibujo(self):
-        self._vertices, self._arrastre = [], None
+        self._vertices, self._arrastre, self._medida = [], None, None
         self.lienzo.delete("goma")
         self._dibujar_superposicion()
 
@@ -229,7 +237,7 @@ class VisorOrtomosaico(ttk.Frame):
         self.lienzo.focus_set()
         if not self.modelo:
             return
-        if self.modo == "eje":
+        if self.modo in MODOS_POLILINEA or self.modo == "medir":
             return
         self._arrastre = {"x": e.x, "y": e.y, "px": e.x, "py": e.y, "movido": False, "p0": self._img(e)}
 
@@ -251,10 +259,13 @@ class VisorOrtomosaico(ttk.Frame):
     def _release(self, e):
         if not self.modelo:
             return
-        if self.modo == "eje":
+        if self.modo in MODOS_POLILINEA:
             x, y = self._img(e)
             self._vertices.append((x, y))
             self._dibujar_superposicion()
+            return
+        if self.modo == "medir":
+            self._punto_medida(self._img(e))
             return
         a, self._arrastre = self._arrastre, None
         if not a:
@@ -279,8 +290,41 @@ class VisorOrtomosaico(ttk.Frame):
                 self.al_ventana(r)
 
     def _doble(self, e):
-        if self.modo == "eje":
+        if self.modo in MODOS_POLILINEA:
+            self.terminar_trazo()
+
+    def _punto_medida(self, p):
+        """Herramienta Medir: el primer clic fija el origen; el segundo cierra la medida y la ofrece (`al_medida`)."""
+        if self._medida is None or len(self._medida) == 2:
+            self._medida = (p,)
+            self._dibujar_superposicion()
+            return
+        self._medida = (self._medida[0], p)
+        self._dibujar_superposicion()
+        d = self.distancia_medida()
+        if d and d >= 2 and self.al_medida:
+            self.al_medida(d, self._medida[0], self._medida[1])
+
+    def distancia_medida(self):
+        """Distancia (px del ortomosaico) de la medida en curso, o None."""
+        if not self._medida or len(self._medida) < 2:
+            return None
+        (x0, y0), (x1, y1) = self._medida
+        return math.hypot(x1 - x0, y1 - y0)
+
+    def terminar_trazo(self):
+        """Enter / doble clic: cierra el eje o el polígono de ROI según la herramienta activa."""
+        if self.modo == "roi_poli":
+            self.terminar_poligono()
+        elif self.modo == "eje":
             self.terminar_eje()
+
+    def terminar_poligono(self):
+        pts = vm.limpiar_polilinea(self._vertices, tol=2.0 / (self.modelo.escala if self.modelo else 1))
+        self._vertices = []
+        self._dibujar_superposicion()
+        if len(pts) >= 3 and self.al_roi_poligono:
+            self.al_roi_poligono(pts)
 
     def _clic(self, e):
         x, y = self._img(e)
@@ -321,7 +365,7 @@ class VisorOrtomosaico(ttk.Frame):
                                        f" · 1 px = {self.gsd_cm:g} cm")
                 if self.al_cursor:
                     self.al_cursor(x, y)
-        if self.modo == "eje" and self._vertices:
+        if (self.modo in MODOS_POLILINEA and self._vertices) or (self.modo == "medir" and self._medida):
             self._dibujar_superposicion()
 
     # ---------------------------------------------------------------- dibujo
@@ -405,6 +449,11 @@ class VisorOrtomosaico(ttk.Frame):
                                width=3 if sel else 2, tags="ovl")
             c.create_text(x0 + 4, y0 + 3, text=r.get("codigo", ""), anchor="nw", fill=col if not sel else "#ffffff",
                           font=("TkDefaultFont", 9, "bold"), tags="ovl")
+            poli = r.get("poligono_px")
+            if poli and len(poli) >= 3:                      # solo se analiza dentro del polígono
+                flat = [v for q in poli for v in S(*q)]
+                c.create_polygon(*flat, outline=estilos.COLOR_SELECCION if sel else col, fill="", width=3 if sel else 2,
+                                 tags="ovl")
         if self._ventana:
             x0, y0, x1, y1 = m.region_a_pantalla(self._ventana)
             c.create_rectangle(x0, y0, x1, y1, outline=estilos.COLOR_VENTANA, width=2, dash=(6, 3), tags="ovl")
@@ -415,10 +464,24 @@ class VisorOrtomosaico(ttk.Frame):
                 self._detalle(d, d["id"] == self._det_sel)
         if self._vertices:
             pts = list(self._vertices)
-            if self._cursor and self.modo == "eje":
+            if self._cursor and self.modo in MODOS_POLILINEA:
                 pts.append(m.pantalla_a_imagen(*self._cursor))
+            if self.modo == "roi_poli" and len(pts) >= 3:
+                pts = pts + [pts[0]]                         # vista previa del contorno cerrado
             self._linea(pts, estilos.COLOR_DIBUJO, 2, puntos=True, dash=(5, 3))
+        if self._medida:
+            self._dibujar_medida()
         self._barra_escala()
+
+    def _dibujar_medida(self):
+        c, m = self.lienzo, self.modelo
+        p0 = self._medida[0]
+        p1 = self._medida[1] if len(self._medida) == 2 else (m.pantalla_a_imagen(*self._cursor) if self._cursor else p0)
+        self._linea([p0, p1], estilos.COLOR_DIBUJO, 2, puntos=True)
+        d = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        x, y = m.imagen_a_pantalla((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
+        c.create_text(x + 8, y - 10, text=f"{d:,.0f} px · {d * self.gsd_cm / 100.0:.2f} m (escala actual)",
+                      fill="#ffffff", anchor="w", font=("TkDefaultFont", 9, "bold"), tags="ovl")
 
     def _linea(self, pts, color, ancho, puntos=False, dash=None, flecha=False):
         c, S = self.lienzo, self.modelo.imagen_a_pantalla
