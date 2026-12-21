@@ -1,37 +1,18 @@
-# Python 3.10+, Windows y Linux. No requiere internet en ejecución.
-# --- núcleo (Fase 2) ---
+# Librerías que el programa necesita para FUNCIONAR (Python 3.10 a 3.13; Tkinter viene con Python).
+# Esta lista debe coincidir con las dependencias obligatorias de app/entorno.py (lo comprueba tests/test_entorno.py).
+# Instalación recomendada: instalar.bat (Windows) o ./instalar.sh (Linux/macOS); también: pip install -r requirements.txt
 numpy
 opencv-python
 scipy
 scikit-image
-# --- base de datos y lógica (Fase 3) ---
+Pillow
 SQLAlchemy>=2.0
-# --- interfaz (F4) ---
-# Tkinter viene con Python (Linux: sudo apt install python3-tk). Sin dependencias nuevas.
-# Pillow solo para scripts/captura_pantallas.py: pip install pillow
-# --- estadística y gráficos (F5) ---
 pandas
 matplotlib
-# --- pruebas ---
-pytest
-# Opcional: lectura REAL por ventanas de GeoTIFF y georreferenciación (sin él se usa OpenCV, con tope de tamaño;
-# sin rasterio no hay georreferenciación y solo se pueden importar ROI/eje en píxeles)
-# rasterio
-# Ortomosaicos GeoTIFF grandes (>120 Mpx, p. ej. 1 km de vía a 1.5 cm/px) SIN rasterio: tifffile (ya lo instala scikit-image)
-# + imagecodecs (descompresión LZW/JPEG de los GeoTIFF de fotogrametría). Con rasterio no hace falta.
-imagecodecs
-# Solo para verificar las pruebas contra una implementación independiente (se omiten si no están):
-# pyproj
-# geopandas
-# pyogrio
-# F5: estas dos solo sirven para verificar las métricas contra una implementación independiente (si faltan, esas pruebas
-# se omiten):
-scikit-learn
-statsmodels
-# --- reportes y exportación (F6) ---
 reportlab
 openpyxl
-# Solo para verificar en las pruebas que el GeoPackage/GeoJSON exportado lo lee software externo (se omiten si faltan):
-# pypdf (leer el texto de los PDF generados), geopandas + pyogrio (releer el GPKG)
-pypdf
-# --- F7: ninguna librería nueva (sun.py usa numpy, scipy, opencv y scikit-image ya listados) ---
+# Ortomosaicos GeoTIFF grandes: tifffile lee por ventanas; imagecodecs descomprime (LZW, JPEG…) los GeoTIFF de fotogrametría.
+tifffile
+imagecodecs
+# Opcional: lectura GeoTIFF por ventanas con GDAL y georreferenciación más completa (sin él se usa tifffile).
+# rasterio

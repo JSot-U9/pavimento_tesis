@@ -71,6 +71,7 @@ class VentanaPrincipal(tk.Tk):
         h.add_command(label="Tutorial guiado con datos de ejemplo…", command=self.iniciar_tutorial)
         h.add_command(label="Salir del tutorial", command=self.salir_tutorial, state="disabled")
         h.add_separator()
+        h.add_command(label="Comprobar instalación…", command=self.comprobar_instalacion)
         h.add_command(label="Acerca de", command=self.acerca)
         self._menu_ayuda = h
         m.add_cascade(label="Ayuda", menu=h)
@@ -170,6 +171,11 @@ class VentanaPrincipal(tk.Tk):
         self.ctx.fijar_tramo(None)
         self.ctx.emitir("bd")
         self._estado_bd()
+
+    def comprobar_instalacion(self):
+        from app import entorno_gui
+        from app.ui import dependencias
+        entorno_gui.mostrar_estado(self, al_reiniciar=lambda: dependencias.reiniciar(self))
 
     def acerca(self):
         messagebox.showinfo(

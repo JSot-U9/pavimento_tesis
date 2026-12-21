@@ -25,7 +25,7 @@ import os
 import cv2
 import numpy as np
 
-from app.nucleo.estructuras import ErrorLectura
+from app.nucleo.estructuras import ErrorDependencia, ErrorLectura
 from app.nucleo.geo import Transformacion
 
 try:                                    # opcional
@@ -190,8 +190,11 @@ class LectorTifffile:
             self._tesela(0)
         except Exception as e:
             self.cerrar()
-            raise ErrorLectura(f"No se pueden decodificar las teselas del TIFF ({e}). Instale 'imagecodecs' "
-                               f"(pip install imagecodecs) o 'rasterio'.") from e
+            if "imagecodecs" in str(e) or isinstance(e, (ImportError, NotImplementedError)):
+                raise ErrorDependencia(
+                    f"No se pueden decodificar las teselas del TIFF ({e}). Falta la librería 'imagecodecs' "
+                    f"(pip install imagecodecs).", ("imagecodecs",)) from e
+            raise ErrorLectura(f"No se pueden decodificar las teselas del TIFF ({e}).") from e
 
     @staticmethod
     def _georreferencia(pag):
@@ -291,7 +294,16 @@ def abrir(ruta, gsd_cm=None, max_pixeles_opencv=MAX_PIXELES_OPENCV):
     if ruta.lower().endswith(EXTENSIONES_TIFF) and HAY_RASTERIO:
         lector = LectorRasterio(ruta)
     elif ruta.lower().endswith(EXTENSIONES_TIFF) and HAY_TIFFFILE and _tiff_en_teselas(ruta):
-        lector = LectorTifffile(ruta)
+        try:
+            lector = LectorTifffile(ruta)
+        except ErrorDependencia:
+            # sin 'imagecodecs' un TIFF pequeño aún se puede leer entero con OpenCV; uno grande no: se avisa qué instalar
+            try:
+                lector = LectorOpenCV(ruta, gsd_cm=gsd_cm, max_pixeles=max_pixeles_opencv)
+            except ErrorLectura:
+                raise ErrorDependencia(
+                    "Este ortomosaico es demasiado grande para leerlo sin la librería 'imagecodecs' (descompresión del "
+                    "TIFF). Instálela (pip install imagecodecs).", ("imagecodecs",)) from None
     else:
         lector = LectorOpenCV(ruta, gsd_cm=gsd_cm, max_pixeles=max_pixeles_opencv)
     if gsd_cm:

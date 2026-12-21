@@ -147,7 +147,7 @@ class PresentadorReportes:
             return ("No se pudo escribir un archivo: está abierto en otro programa (Excel, visor de PDF) o la carpeta "
                     "no permite escribir.")
         if "reportlab" in t or "openpyxl" in t:
-            return "Falta una librería: ejecute «pip install -r requirements.txt»."
+            return "Falta una librería: use Ayuda ▸ «Comprobar instalación…» o ejecute «pip install -r requirements.txt»."
         return f"La generación falló: {texto}"
 
     @staticmethod

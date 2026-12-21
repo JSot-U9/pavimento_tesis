@@ -60,15 +60,17 @@ incluye `ejemplo/` (ver `pavimento_tesis.spec`).
 ## Instalación y pruebas
 
 ```
-pip install -r requirements.txt
-pytest                 # 471 con pantalla (xvfb-run -a pytest en Linux sin pantalla); las de Tk se omiten solas. ~3 min
+instalar.bat  (Windows) / ./instalar.sh   # instala TODO en un entorno propio (.venv) y lo comprueba; luego iniciar.bat / ./iniciar.sh
+pip install -r requirements-dev.txt      # alternativa manual + lo necesario para las pruebas
+python main.py --comprobar               # lista qué librerías hay y prueba que funcionan (código 0 = todo bien)
+pytest                 # 501 con pantalla (xvfb-run -a pytest en Linux sin pantalla); las de Tk se omiten solas. ~3 min
 xvfb-run -a pytest     # Linux sin pantalla: ejecuta también las 10 pruebas de widgets
 pytest -m lento        # además: vía de 100 000 x 2 000 px con ambos métodos (~3 min), mide el pico de RAM
 python -m scripts.comparar_rendimiento   # tiempo y RAM de 'actual' y 'sun', cada uno en un proceso aparte
 python main.py [--bd RUTA]               # abre la aplicación (BD: --bd > $PAVIMENTO_BD > ./datos/pavimento.db)
 xvfb-run -a -s "-screen 0 1440x900x24" python scripts/captura_pantallas.py   # recorre la UI y guarda capturas/ (requiere Pillow)
 ```
-Requiere **Tkinter** y matplotlib/pandas (F5) (Windows: viene con Python; Linux: `sudo apt install python3-tk`). Pillow solo se usa en el script de capturas.
+Requiere **Tkinter** y matplotlib/pandas (F5) (Windows: viene con Python; Linux: `sudo apt install python3-tk`). Si falta una librería, el programa lo detecta al abrir y ofrece instalarla («Instalar ahora»); ver `INSTALACION.md`.
 
 ## Uso de la aplicación (F4)
 

@@ -58,7 +58,8 @@ def describir(exc, ruta_log=None):
                 detalle)
     if isinstance(exc, ImportError):
         return ("Falta una librería",
-                f"Falta instalar «{getattr(exc, 'name', None) or exc}». Ejecute: pip install -r requirements.txt" + donde,
+                f"Falta instalar «{getattr(exc, 'name', None) or exc}». Use el menú Ayuda ▸ «Comprobar instalación…» (instala lo que "
+                f"falta), ejecute instalar.bat, o escriba: pip install -r requirements.txt" + donde,
                 detalle)
     if isinstance(exc, OSError):
         return "Error de archivo", f"No se pudo completar la operación con el archivo: {exc}." + donde, detalle

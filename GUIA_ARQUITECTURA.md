@@ -218,3 +218,13 @@ funciona con una BD en archivo (para poder volver); `VistaReportes.generar(con_v
 
 ## Pendiente
 Nada de código previsto. Ver `CHECKLIST_TESIS.md` (recalibración con T1–T3 y decisiones abiertas).
+
+## Dependencias y entorno (`app/entorno.py`, `app/entorno_gui.py`, `app/autoprueba.py`)
+- `entorno.DEPENDENCIAS` es la **única lista** de librerías de terceros (obligatorias/opcionales). `requirements.txt` debe coincidir
+  con las obligatorias y `tests/test_entorno.py` falla si alguien importa en `app/` una librería no declarada.
+- `entorno` solo usa la biblioteca estándar: se importa antes que numpy/cv2. `main.py` llama a `entorno_gui.asegurar_arranque()`
+  antes de cargar el resto; si falta algo, ofrece instalarlo (`pip` en el mismo Python) y reinicia.
+- Dentro del programa, una librería que falta al leer un archivo se señala con `ErrorDependencia` (subclase de `ErrorLectura`);
+  `proteger()` la convierte en `Resultado.modulos_faltantes` y `ui/dependencias.gestionar()` ofrece instalar y reiniciar.
+- `python main.py --comprobar [archivo]` importa todo de verdad y ejecuta `autoprueba` (TIFF LZW, JPG, PDF, Excel, SQLite…);
+  el flujo `.github/workflows/exe-windows.yml` lo ejecuta contra el `.exe` recién compilado.

@@ -145,8 +145,8 @@ PASOS: Tuple[Paso, ...] = (
          "La lista de archivos generados (PDF, XLSX y CSV); «Abrir archivo» abre el seleccionado.", accion="reportes"),
     Paso("fin", "Fin: qué sigue", None,
          "Ya recorrió todo el flujo. Para trabajar con sus datos reales: salga del tutorial (vuelve su base de datos), "
-         "cree su tramo con el ortomosaico real (GeoTIFF si puede), importe su eje y sus ROI, cargue las fichas de "
-         "campo, calibre con las ROI de calibración y valide con las de prueba. Los umbrales seguirán PROVISIONALES "
+         "pulse «Analizar una imagen (JPG / TIF)…» en la pestaña Tramos y elija solo la imagen real (crea el tramo, "
+         "deduce el eje y analiza); luego importe sus ROI de campo, cargue las fichas, calibre con las ROI de calibración y valide con las de prueba. Los umbrales seguirán PROVISIONALES "
          "hasta que los calibre con esos datos.",
          ("«Salir del tutorial» devuelve su base de datos real.",
           "«Reiniciar tutorial» borra la práctica y empieza de nuevo."),

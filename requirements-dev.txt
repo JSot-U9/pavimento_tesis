@@ -1,0 +1,12 @@
+# Para desarrolladores: ejecutar las pruebas (python -m pytest -q) y empaquetar (.exe).
+-r requirements.txt
+pytest
+pyinstaller
+# Solo para verificar métricas y archivos contra implementaciones independientes (si faltan, esas pruebas se omiten):
+scikit-learn
+statsmodels
+pypdf
+# pyproj
+# geopandas
+# pyogrio
+# rasterio

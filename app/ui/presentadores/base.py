@@ -17,7 +17,7 @@ from datetime import date, datetime, time
 from typing import Any, Callable, Dict, List
 
 from app.logica_comun import ErrorNoEncontrado, ErrorValidacion
-from app.nucleo.estructuras import ErrorLectura
+from app.nucleo.estructuras import ErrorDependencia, ErrorLectura
 
 log = logging.getLogger("pavimento.ui")
 
@@ -29,6 +29,7 @@ class Resultado:
     errores: Dict[str, str] = field(default_factory=dict)       # por campo ('' = error general)
     mensaje: str = ""
     advertencias: List[str] = field(default_factory=list)
+    modulos_faltantes: tuple = ()                               # librerías de Python que faltan (la vista ofrece instalarlas)
 
     def texto_errores(self, etiquetas: Dict[str, str] = None) -> str:
         """TODOS los mensajes, uno por línea, con la etiqueta del campo si se conoce."""
@@ -50,6 +51,8 @@ def proteger(fn: Callable, *args, **kwargs) -> Resultado:
         return Resultado(False, errores=dict(e.errores), mensaje=str(e))
     except ErrorNoEncontrado as e:
         return Resultado(False, errores={"": str(e)}, mensaje=str(e))
+    except ErrorDependencia as e:
+        return Resultado(False, errores={"": str(e)}, mensaje=str(e), modulos_faltantes=e.modulos)
     except ErrorLectura as e:
         return Resultado(False, errores={"": str(e)}, mensaje=str(e))
     except ValueError as e:                                      # p. ej. Params.validar

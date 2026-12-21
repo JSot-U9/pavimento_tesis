@@ -16,7 +16,7 @@ Los tres tramos de la tesis (≈ 1.2 km cada uno) se registran con los códigos 
 Botón **Tutorial (F1)** arriba a la derecha (o la tecla F1, o el menú **Ayuda ▸ Tutorial guiado…**; también `tutorial.bat` en Windows
 y `./tutorial.sh` en Linux/macOS). Si abre el programa con la base de datos vacía, se lo ofrece solo. Un panel a la derecha le explica cada paso
 con un ejemplo sintético y puede hacerlo por usted con **«Hacerlo por mí»**. Usa una base de datos de práctica: sus datos reales no
-se tocan; **«Salir del tutorial»** vuelve a ellos. Cuando termine, cree su propio tramo con los pasos de abajo.
+se tocan; **«Salir del tutorial»** vuelve a ellos. Cuando termine, cree su propio tramo con los pasos de abajo o, más rápido, con «Analizar una imagen (JPG / TIF)…» (ver *Un solo archivo*). Hay una guía completa con capturas en `Tutorial_con_capturas.pdf` y en `TUTORIAL.md`.
 
 ## El flujo completo
 
@@ -147,6 +147,7 @@ Detalles útiles:
 - Haga una copia a otro disco **antes de cada salida a campo o de la entrega de resultados**.
 
 ## Si algo falla
+- **Falta una librería** (mensaje «No se pueden decodificar las teselas…», «Falta una librería…»): el programa ofrece **instalarla solo**; también en **Ayuda ▸ Comprobar instalación…**. Detalles en `INSTALACION.md`.
 - Los mensajes dicen **qué pasó y qué hacer** (archivo abierto en otro programa, disco lleno, memoria insuficiente…).
 - Los detalles técnicos quedan en el **archivo de registro** (ruta en `INSTALACION.md`); adjúntelo si pide ayuda.
 - El programa sigue abierto después de un error; sus datos guardados están en la base de datos y en `respaldos`.

@@ -130,3 +130,12 @@ class AnalisisCancelado(Exception):
 
 class ErrorLectura(Exception):
     """No se pudo leer el ortomosaico (archivo inexistente, formato no soportado o demasiado grande)."""
+
+
+class ErrorDependencia(ErrorLectura):
+    """Falta una librería de Python para leer ese archivo. `modulos` = nombres de módulo (p. ej. ['imagecodecs']);
+    la interfaz ofrece instalarlos."""
+
+    def __init__(self, mensaje, modulos=()):
+        super().__init__(mensaje)
+        self.modulos = tuple(modulos)

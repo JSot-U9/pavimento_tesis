@@ -1,3 +1,5 @@
 # El tutorial compara estos archivos byte a byte: no convertir finales de línea.
 ejemplo/*.csv text eol=lf
 ejemplo/*.png binary
+*.bat text eol=crlf
+*.sh text eol=lf

@@ -4,6 +4,7 @@ Punto de entrada: inicializa la base de datos (ruta configurable) y abre la vent
     python main.py                       BD por defecto: $PAVIMENTO_BD o ./datos/pavimento.db
     python main.py --bd D:\\tesis\\pavimento.db
     python main.py --log-dir D:\\tesis\\logs --verbose
+    python main.py --comprobar [ARCHIVO]  verifica las librerías y salir (sin ventanas)
     python main.py --tutorial            abre el tutorial guiado (base de datos de práctica; no toca la real)
 
 El registro se guarda en un archivo rotativo (ver app/registro.py); la ventana cita su ruta si ocurre un error.
@@ -33,7 +34,25 @@ def main(argv=None):
     ap.add_argument("--log-dir", help="carpeta del archivo de registro (por defecto, la carpeta de datos del usuario)")
     ap.add_argument("--tutorial", action="store_true", help="abrir directamente el tutorial guiado (base de datos de práctica)")
     ap.add_argument("--verbose", action="store_true", help="registrar también mensajes de depuración")
+    ap.add_argument("--comprobar", nargs="?", const="", metavar="ARCHIVO",
+                    help="solo comprobar que están instaladas las librerías necesarias y salir (sin abrir ventanas)")
     args = ap.parse_args(argv)
+    from app import entorno
+    if args.comprobar is not None:
+        return entorno.comprobar_consola(args.comprobar or None)
+    if not entorno.python_compatible():
+        _error_fatal("Python demasiado antiguo", f"Se necesita Python {entorno.VERSION_PYTHON_MINIMA[0]}."
+                     f"{entorno.VERSION_PYTHON_MINIMA[1]} o superior (tiene {sys.version.split()[0]}).")
+        return 2
+    try:
+        import tkinter  # noqa: F401
+    except ImportError:
+        _error_fatal("Falta Tkinter", "Instale Tkinter (Linux: sudo apt install python3-tk; Windows: reinstale "
+                                      "Python marcando «tcl/tk and IDLE»).")
+        return 2
+    from app import entorno_gui
+    if not entorno_gui.asegurar_arranque():          # faltan librerías: ofrece instalarlas (y reinicia si se instalaron)
+        return 3
     from app import registro
     ruta_log = registro.configurar(args.log_dir, "DEBUG" if args.verbose else "INFO")
     try:

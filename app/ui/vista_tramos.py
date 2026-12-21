@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from app import logica_automatico
-from app.ui import dialogo_reporte
+from app.ui import dependencias, dialogo_reporte
 from app.ui.presentadores import formularios
 from app.ui.presentadores.p_tramos import COLUMNAS, PresentadorTramos
 from app.ui.widgets import Banner, FormularioEsquema, FrameDesplazable, TablaTreeview
@@ -201,7 +201,8 @@ class VistaTramos(ttk.Frame):
         finally:
             self.config(cursor="")
         if not r.ok:
-            messagebox.showerror("No se pudo preparar la imagen", r.texto_errores(), parent=self)
+            if not dependencias.gestionar(self, r):
+                messagebox.showerror("No se pudo preparar la imagen", r.texto_errores(), parent=self)
             return
         d = r.datos
         txt = f"Se crearon {d['n_rois']} secciones de análisis."
@@ -217,6 +218,8 @@ class VistaTramos(ttk.Frame):
             return
         r = self.pres.asignar_ortomosaico(self._id, self.ruta.get().strip(), self.gsd.get(), self.epsg.get())
         if not r.ok:
+            if dependencias.gestionar(self, r):
+                return
             self.aviso_orto.mostrar("No se pudo asignar:\n" + "\n".join(
                 "• " + x for x in formularios.lineas_error(
                     [{"nombre": "gsd_cm", "etiqueta": "GSD"}, {"nombre": "epsg", "etiqueta": "EPSG"},
