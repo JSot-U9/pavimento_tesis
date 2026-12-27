@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/crs.py
+# QUÉ HACE: Conversión de coordenadas entre latitud/longitud (WGS84) y UTM, sin librerías externas.
+# LO USAN : geovector.py, logica_exportacion.py, logica_importacion.py, tests/test_crs_geo.py,
+#           tests/test_exportacion.py, tests/test_importacion.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 crs.py
 ======
@@ -12,21 +18,32 @@ import math
 
 import numpy as np
 
+# ── FÓRMULA: Constantes del elipsoide WGS84 y de la proyección UTM
+#    a = semieje mayor (m) ; f = achatamiento ; n = f / (2 − f) (tercer achatamiento)
+#    k0 = 0.9996 (factor de escala) ; E0 = 500 000 m (falso este)
 _A = 6378137.0
 _F = 1 / 298.257223563
 _N = _F / (2 - _F)
 _K0 = 0.9996
 _E0 = 500000.0
+# ── FÓRMULA: Radio rectificador
+#    R = a/(1+n) · (1 + n²/4 + n⁴/64 + n⁶/256)
 _RADIO = _A / (1 + _N) * (1 + _N ** 2 / 4 + _N ** 4 / 64 + _N ** 6 / 256)
 _n = _N
+# ── FÓRMULA: Coeficientes α de la serie de Krüger (geográficas → UTM)
+#    polinomios en n, de orden 4
 _ALFA = (_n / 2 - 2 * _n ** 2 / 3 + 5 * _n ** 3 / 16 + 41 * _n ** 4 / 180,
          13 * _n ** 2 / 48 - 3 * _n ** 3 / 5 + 557 * _n ** 4 / 1440,
          61 * _n ** 3 / 240 - 103 * _n ** 4 / 140,
          49561 * _n ** 4 / 161280)
+# ── FÓRMULA: Coeficientes β de la serie de Krüger (UTM → geográficas)
+#    polinomios en n, de orden 4
 _BETA = (_n / 2 - 2 * _n ** 2 / 3 + 37 * _n ** 3 / 96 - _n ** 4 / 360,
          _n ** 2 / 48 + _n ** 3 / 15 - 437 * _n ** 4 / 1440,
          17 * _n ** 3 / 480 - 37 * _n ** 4 / 840,
          4397 * _n ** 4 / 161280)
+# ── FÓRMULA: Coeficientes δ (latitud conforme → latitud geodésica)
+#    polinomios en n, de orden 4
 _DELTA = (2 * _n - 2 * _n ** 2 / 3 - 2 * _n ** 3 + 116 * _n ** 4 / 45,
           7 * _n ** 2 / 3 - 8 * _n ** 3 / 5 - 227 * _n ** 4 / 45,
           56 * _n ** 3 / 15 - 136 * _n ** 4 / 35,
@@ -52,6 +69,11 @@ def es_geografico_wgs84(epsg):
     return epsg == 4326
 
 
+# ── FÓRMULA: Geográficas (lon, lat) → UTM (este, norte)
+#    t  = sinh( artanh(sin φ) − c·artanh(c·sin φ) ),  c = 2√n/(1+n)
+#    ξ' = atan2(t, cos Δλ) ;  η' = artanh( sin Δλ / √(1+t²) )
+#    ξ = ξ' + Σ α_j · sin(2jξ')·cosh(2jη') ;  η = η' + Σ α_j · cos(2jξ')·sinh(2jη')
+#    este = E0 + k0·R·η ;  norte = k0·R·ξ (+ 10 000 000 m en el hemisferio sur)
 def _utm_directo(lon, lat, zona, sur):
     lon, lat = np.radians(np.asarray(lon, float)), np.radians(np.asarray(lat, float))
     dl = lon - math.radians(zona * 6 - 183)
@@ -70,6 +92,11 @@ def _utm_directo(lon, lat, zona, sur):
     return este, norte
 
 
+# ── FÓRMULA: UTM (este, norte) → geográficas (lon, lat)
+#    ξ = (norte − falso norte) / (k0·R) ;  η = (este − E0) / (k0·R)
+#    ξ' = ξ − Σ β_j · sin(2jξ)·cosh(2jη) ;  η' = η − Σ β_j · cos(2jξ)·sinh(2jη)
+#    χ = arcsin( sin ξ' / cosh η' ) ;  φ = χ + Σ δ_j · sin(2jχ)
+#    λ = λ0 + atan2(sinh η', cos ξ')
 def _utm_inverso(este, norte, zona, sur):
     este, norte = np.asarray(este, float), np.asarray(norte, float)
     xi = (norte - (10_000_000.0 if sur else 0.0)) / (_K0 * _RADIO)
@@ -86,6 +113,7 @@ def _utm_inverso(este, norte, zona, sur):
     return np.degrees(lon), np.degrees(lat)
 
 
+# ▸ FUNCIÓN: Función principal: convierte puntos entre dos códigos EPSG soportados.
 def convertir(x, y, epsg_origen, epsg_destino):
     """Convierte arreglos/escalares (x, y) entre EPSG. x = este o longitud; y = norte o latitud."""
     if epsg_origen == epsg_destino:

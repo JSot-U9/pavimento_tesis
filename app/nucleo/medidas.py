@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/medidas.py
+# QUÉ HACE: Medidas geométricas sobre las detecciones: longitud, ancho y contraste.
+# LO USAN : nucleo/baches.py, nucleo/cocodrilo.py, nucleo/grietas.py, tests/test_ancho.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 medidas.py
 ==========
@@ -27,6 +32,10 @@ from scipy.spatial import cKDTree
 from scipy.special import erf
 
 
+# ── FÓRMULA: Longitud de una grieta a partir de su esqueleto (px)
+#    L = H + V + √2 · (D1 + D2)
+#    H, V   : pares de píxeles vecinos en horizontal y vertical (cada enlace mide 1 px)
+#    D1, D2 : pares en diagonal (miden √2 px); solo cuentan si no hay ya un camino ortogonal que los una
 def longitud_esqueleto_px(sub):
     """Longitud de un esqueleto 8-conexo: 1 por enlace ortogonal, raíz(2) por diagonal aislada."""
     s = sub.astype(bool)
@@ -41,6 +50,10 @@ def _elipse(r):
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
 
 
+# ── FÓRMULA: Contraste de Weber entre el deterioro y el pavimento
+#    C = (I_fondo − I_objeto) / I_fondo
+#    I_fondo  : gris medio del anillo entre los radios r_in y r_out alrededor del objeto
+#    I_objeto : gris medio dentro de la máscara.  C > 0 ⇒ el objeto es más oscuro que el fondo
 def contraste_weber(gris, mascara, r_in, r_out):
     """Contraste de Weber (fondo - objeto)/fondo: media del anillo [r_in, r_out] alrededor de la
     máscara frente a la media dentro de ella. `gris` y `mascara` deben ser del mismo recorte."""
@@ -55,6 +68,10 @@ def contraste_weber(gris, mascara, r_in, r_out):
 
 
 # ---------------------------------------------------------------------------- ancho de grieta
+# ── FÓRMULA: Perfil de una grieta desenfocada: caja de ancho w convolucionada con una gaussiana
+#    f(x) = ½ · [ erf((x + w/2) / (σ√2)) − erf((x − w/2) / (σ√2)) ]
+#    FWHM(w) = distancia entre los puntos donde f(x) = máx(f)/2
+#    Se tabula FWHM para muchos anchos w, a fin de poder invertir la relación después
 @lru_cache(maxsize=32)
 def _tabla_fwhm(sigma):
     """FWHM de una caja de ancho w convolucionada con gaussiana sigma, para w en una rejilla.
@@ -70,6 +87,8 @@ def _tabla_fwhm(sigma):
     return ws, np.maximum.accumulate(fw)
 
 
+# ── FÓRMULA: Corrección del desenfoque (inversa de la tabla anterior)
+#    w_real = FWHM⁻¹(FWHM_medido), por interpolación lineal en la tabla; con σ ≤ 0 no se corrige
 def corregir_difuminado(fwhm_px, sigma_px):
     """Ancho real de una caja cuyo FWHM medido (tras desenfoque sigma) es `fwhm_px`."""
     if sigma_px <= 0:
@@ -80,6 +99,11 @@ def corregir_difuminado(fwhm_px, sigma_px):
     return float(np.interp(fwhm_px, fw, ws))
 
 
+# ── FÓRMULA: Ancho a media altura (FWHM) de un perfil perpendicular a la grieta
+#    fondo = mediana de los extremos del perfil (|t| > 0.6·t_máx)
+#    mitad = (fondo + mínimo) / 2
+#    ancho = t_derecho − t_izquierdo, donde cada t es el cruce con «mitad» (interpolado linealmente)
+#    Devuelve None si (fondo − mínimo) < contraste_min o si el perfil no vuelve a subir
 def _fwhm_perfil(prof, ts, contraste_min):
     """Ancho a media altura de un perfil con un valle oscuro central (px), o None si no es válido."""
     borde = np.abs(ts) > 0.6 * ts.max()
@@ -113,6 +137,8 @@ def ancho_por_perfil(gris_suave, puntos_xy, p, gsd_m):
     pts = np.asarray(puntos_xy, dtype=float)
     if len(pts) < 4:
         return None, 0
+    # ── FÓRMULA: Semilongitud del perfil y posiciones de muestreo (px)
+    #    semi = ⌈ancho_semi_perfil_m / gsd_m / 2⌉ + 3 ;  t va de −semi a +semi en pasos de 0.5 px
     semi = int(math.ceil(p.ancho_semi_perfil_m / gsd_m / 2.0)) + 3
     ts = np.arange(-semi, semi + 0.01, 0.5)
     arbol = cKDTree(pts)
@@ -121,6 +147,9 @@ def ancho_por_perfil(gris_suave, puntos_xy, p, gsd_m):
         vecinos = pts[arbol.query_ball_point(pts[i], 6)]
         if len(vecinos) < 4:
             continue
+        # ── FÓRMULA: Tangente y normal locales por componentes principales (PCA)
+        #    Σ = cov(puntos − centro);  tangente = autovector de mayor autovalor;  normal (nx, ny) = (−ty, tx)
+        #    El perfil de gris se muestrea en  p(t) = punto + t · normal
         c = vecinos - vecinos.mean(0)
         _, evec = np.linalg.eigh(np.cov(c.T) + 1e-9 * np.eye(2))
         tx, ty = evec[:, 1]                                   # tangente (eje principal)
@@ -132,9 +161,14 @@ def ancho_por_perfil(gris_suave, puntos_xy, p, gsd_m):
             anchos.append(w)
     if len(anchos) < 3:
         return None, len(anchos)
+    # ── FÓRMULA: Ancho representativo de la grieta
+    #    ancho = corrección(mediana de los anchos de todos los perfiles válidos); exige al menos 3 perfiles
     return corregir_difuminado(float(np.median(anchos)), p.ancho_sigma_px), len(anchos)
 
 
+# ── FÓRMULA: Ancho de respaldo por transformada de distancia
+#    ancho = máx(1, 2 · mediana(dist) − 0.5)
+#    dist = distancia de cada píxel del esqueleto al borde de la máscara (px)
 def ancho_por_distancia(mascara_previa, puntos_xy):
     """Respaldo: 2·dist-0.5 sobre la máscara PREVIA al cierre, solo en el esqueleto que cae dentro de ella.
     (2·dist-1 es exacto para anchos impares y subestima 1 px los pares; 2·dist-0.5 acota el error a ±0.5 px.)"""

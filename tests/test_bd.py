@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_bd.py
+# QUÉ HACE: Pruebas automáticas de la base de datos. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_deteccion.py, logica_fichas.py, logica_roi.py, logica_tramos.py, modelos.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError

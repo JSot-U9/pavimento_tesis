@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_comun.py
+# QUÉ HACE: Piezas compartidas por la capa de lógica: errores, validación de campos y lectura de CSV.
+# LO USAN : errores.py, logica_automatico.py, logica_calibracion.py, logica_comparacion.py, logica_configuracion.py,
+#           logica_deteccion.py, logica_estadistica.py, logica_exportacion.py, logica_fichas.py,
+#           logica_importacion.py y 28 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_comun.py
 ===============
@@ -98,6 +105,7 @@ _SI = {"si", "s", "true", "1", "x", "yes", "y", "verdadero"}
 _NO = {"no", "n", "false", "0", "falso"}
 
 
+# ▸ FUNCIÓN: Convierte y valida datos contra la definición de campos; junta todos los errores.
 def validar(datos, campos, parcial=False):
     """Convierte y valida `datos` contra la lista de `Campo`. Devuelve un dict limpio (None = vacío).
     parcial=True: solo valida las claves presentes (actualización). Lanza ErrorValidacion con TODOS los errores."""
@@ -178,6 +186,7 @@ def _decodificar(datos: bytes):
     return datos.decode("latin-1")
 
 
+# ▸ FUNCIÓN: Lee CSV en UTF-8 o Windows-1252 con distintos separadores.
 def leer_csv(ruta):
     """Lee un CSV (UTF-8 o Windows-1252; separador ',', ';' o tabulador) -> lista de dicts con
     encabezados normalizados. Cada fila lleva '_fila' (n.º de línea en el archivo, base 1)."""
@@ -212,6 +221,7 @@ def fila_a_dict(obj):
     return obj.a_dict()
 
 
+# ▸ FUNCIÓN: Busca un registro por id o lanza ErrorNoEncontrado.
 def obtener(s, modelo, id_, nombre="registro"):
     o = s.get(modelo, id_)
     if o is None:

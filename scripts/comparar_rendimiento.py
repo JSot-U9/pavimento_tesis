@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : scripts/comparar_rendimiento.py
+# QUÉ HACE: Mide tiempo y RAM de cada método en procesos separados.
+# USA     : nucleo/eje_via.py, nucleo/lectura.py, nucleo/parametros.py, nucleo/pipeline.py, tests/sintetico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Comparación RIGUROSA de tiempo y RAM entre métodos de detección (Fase 7).
 
@@ -73,6 +78,7 @@ def _hijo(a):
                       "pico_antes_mb": base}))
 
 
+# ▸ FUNCIÓN: Interpreta opciones, lanza las mediciones y muestra la tabla.
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--metodos", nargs="+", default=["actual", "sun"])

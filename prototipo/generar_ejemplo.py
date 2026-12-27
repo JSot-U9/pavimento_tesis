@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : prototipo/generar_ejemplo.py
+# QUÉ HACE: Prototipo: genera una imagen sintética y su CSV de ROI. Independiente de app/.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Genera un "ortomosaico" sintético (GSD = 0.5 cm/px) con deterioros conocidos y el CSV de ROI de
 campo correspondiente, para probar pavimento_rgb.py sin necesidad de datos reales.
@@ -33,12 +37,14 @@ tinte = np.array([1.0, 0.98, 0.95], np.float32)          # leve tinte cálido (s
 img = np.dstack([gray * t for t in tinte])
 
 
+# ▸ FUNCIÓN: Oscurece una zona para simular un deterioro.
 def oscurecer(mask, delta):
     m = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 0.8)
     for c in range(3):
         img[..., c] -= delta * m
 
 
+# ▸ FUNCIÓN: Dibuja una grieta como línea quebrada.
 def polilinea(pts, grosor, huecos=()):
     m = np.zeros((H, W), np.uint8)
     pts = np.array(pts, np.int32)

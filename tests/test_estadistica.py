@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_estadistica.py
+# QUÉ HACE: Pruebas automáticas de las fórmulas estadísticas. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_configuracion.py, logica_estadistica.py, logica_fichas.py, logica_roi.py,
+#           logica_tramos.py, logica_validacion.py, modelos.py, nucleo/estructuras.py, tests/test_validacion.py
+# LO USAN : tests/test_ui_f5.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F5 · estadística: cada métrica se verifica contra scipy / scikit-learn / statsmodels y con casos de resultado conocido."""
 import numpy as np
 import pytest

@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/basedatos.py
+# QUÉ HACE: Conexión a SQLite: abre o crea la base de datos, verifica su versión y entrega sesiones. Las tablas
+#           están en modelos.py.
+# USA     : modelos.py
+# LO USAN : logica_automatico.py, logica_configuracion.py, logica_deteccion.py, logica_estadistica.py,
+#           logica_fichas.py, logica_importacion.py, logica_respaldo.py, logica_roi.py, logica_tramos.py,
+#           logica_tutorial.py y 17 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 basedatos.py
 ============
@@ -46,6 +55,8 @@ def ruta_por_defecto():
     return os.environ.get("PAVIMENTO_BD") or os.path.join(os.getcwd(), "datos", "pavimento.db")
 
 
+# ▸ FUNCIÓN: Abre la base (la crea si no existe), verifica el esquema y siembra el catálogo. Se llama antes de
+#            cualquier consulta.
 def inicializar(ruta=None):
     """Abre la BD (la crea si no existe), verifica la versión del esquema y siembra el catálogo."""
     global _engine, _Sesion, _ruta
@@ -102,6 +113,7 @@ def _sembrar_catalogo():
                       for c, n, g, t in CATALOGO_SEMILLA)
 
 
+# ▸ FUNCIÓN: Libera la conexión actual.
 def cerrar():
     global _engine, _Sesion, _ruta
     if _engine is not None:
@@ -113,6 +125,7 @@ def ruta_actual():
     return _ruta
 
 
+# ▸ FUNCIÓN: Sesión de trabajo: confirma al terminar y deshace si hay un error. La usan todos los logica_*.
 @contextmanager
 def nueva_sesion():
     if _Sesion is None:

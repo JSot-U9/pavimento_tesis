@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/estilos.py
+# QUÉ HACE: Colores, fuentes y tema visual de la aplicación.
+# LO USAN : ui/dialogo_reporte.py, ui/panel_tutorial.py, ui/ventana_principal.py, ui/visor.py, ui/vista_analisis.py,
+#           ui/widgets.py, main.py, tests/test_respaldo.py, tests/test_tutorial.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 estilos.py
 ==========
@@ -41,6 +47,7 @@ def fuente_base():
     return f.actual()["family"]
 
 
+# ▸ FUNCIÓN: Configura el tema y los estilos.
 def aplicar(root: tk.Misc) -> ttk.Style:
     """Configura el tema y los estilos con nombre. Llamar una vez, con la raíz ya creada."""
     st = ttk.Style(root)
@@ -115,6 +122,7 @@ def es_windows():
     return sys.platform.startswith("win")
 
 
+# ▸ FUNCIÓN: Evita texto borroso en Windows.
 def hacer_dpi_consciente():
     """Windows: evita la interfaz borrosa en pantallas con escala > 100 %. Llamar ANTES de crear Tk."""
     if es_windows():

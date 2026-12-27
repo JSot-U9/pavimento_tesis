@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_importacion.py
+# QUÉ HACE: Pruebas automáticas de la importación de archivos. Se ejecutan con pytest.
+# USA     : crs.py, geovector.py, logica_comun.py, logica_fichas.py, logica_importacion.py, logica_roi.py,
+#           logica_tramos.py, tests/utiles_geo.py
+# LO USAN : tests/test_calibracion.py, tests/test_comparacion.py, tests/test_deteccion_bd.py, tests/test_ui_f5.py,
+#           tests/test_ui_presentadores.py, tests/test_validacion.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import numpy as np
 import pytest
 

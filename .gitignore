@@ -7,3 +7,5 @@ venv/
 .env
 .DS_Store
 *.log
+ejemplo_taray/*.tif
+ejemplo_taray/*.7z*

@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/preprocesado.py
+# QUÉ HACE: Utilidades de imagen y corrección de iluminación previa a la detección.
+# LO USAN : nucleo/baches.py, nucleo/cocodrilo.py, nucleo/grietas.py, nucleo/pipeline.py, nucleo/sun.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 preprocesado.py
 ===============
@@ -8,12 +13,16 @@ import cv2
 import numpy as np
 
 
+# ── FÓRMULA: Tamaño de kernel: entero impar dentro de [mínimo, máximo]
+#    n = acotar(redondear(n)); si es par se suma 1
 def impar(n, minimo, maximo):
     """Entero impar acotado entre minimo y maximo (tamaños de kernel morfológico)."""
     n = max(minimo, min(maximo, int(round(n))))
     return n if n % 2 == 1 else n + 1
 
 
+# ── FÓRMULA: Gaussiana de σ grande, calculada en una imagen reducida
+#    s = máx(1, mín(⌊σ/6⌋, lado_menor/8)) → reducir 1/s, filtrar con σ/s y volver al tamaño original
 def blur_grande(img, sigma):
     """Gaussiana de sigma grande (reduce primero la imagen para que sea rápida)."""
     h, w = img.shape[:2]
@@ -25,6 +34,8 @@ def blur_grande(img, sigma):
     return cv2.GaussianBlur(img, (0, 0), max(sigma, 0.5))
 
 
+# ── FÓRMULA: Desviación absoluta mediana escalada (MAD)
+#    MAD = 1.4826 · mediana(|x − mediana(x)|)   (equivale a σ si los datos son normales)
 def mad_robusto(x):
     """Desviación absoluta mediana escalada (equivale a sigma si los datos son normales)."""
     x = np.asarray(x, dtype=np.float32).ravel()
@@ -33,8 +44,12 @@ def mad_robusto(x):
     return float(np.median(np.abs(x - np.median(x))) * 1.4826)
 
 
+# ▸ FUNCIÓN: Uniformiza la iluminación usando solo la calzada.
 def preprocesar(gris, valido, p):
     """Normaliza la iluminación del tono de gris (uint8) usando solo la calzada válida."""
+    # ── FÓRMULA: Normalización de la iluminación (Sun, 2009)
+    #    I_norm = I − gauss(I) + media(I), recortada a 0–255
+    #    σ (px) = iluminacion_sigma_m / gsd_m, con mínimo 5 y tope de un tercio del lado menor
     g = gris.astype(np.float32)
     media = float(g[valido].mean()) if valido.any() else float(g.mean())
     g = np.where(valido, g, media)                    # evita bordes falsos fuera de la calzada

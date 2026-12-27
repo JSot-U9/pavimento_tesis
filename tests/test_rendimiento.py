@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_rendimiento.py
+# QUÉ HACE: Pruebas automáticas de la medición de tiempo y memoria. Se ejecutan con pytest.
+# USA     : rendimiento.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F7 · medición de tiempo/RAM (rendimiento.MedidorPico) y script de comparación rigurosa."""
 import json
 import subprocess

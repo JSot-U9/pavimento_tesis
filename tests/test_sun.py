@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_sun.py
+# QUÉ HACE: Pruebas automáticas del método 'sun'. Se ejecutan con pytest.
+# USA     : nucleo/calidad.py, nucleo/eje_via.py, nucleo/estructuras.py, nucleo/lectura.py, nucleo/parametros.py,
+#           nucleo/pipeline.py, nucleo/sun.py, tests/conftest.py, tests/sintetico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Pruebas del método 'sun' (Fase 7).
 

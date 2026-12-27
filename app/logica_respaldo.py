@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_respaldo.py
+# QUÉ HACE: Respaldo y restauración de la base de datos SQLite.
+# USA     : basedatos.py, logica_configuracion.py
+# LO USAN : ui/presentadores/p_reportes.py, main.py, tests/test_respaldo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_respaldo.py
 ==================
@@ -56,6 +62,7 @@ def _copiar(origen, destino):
         src.close()
 
 
+# ▸ FUNCIÓN: Comprueba que un archivo sea un respaldo válido.
 def verificar_respaldo(ruta):
     """{'ok', 'problemas', 'tramos', 'tamano', 'esquema'}. Nunca modifica el archivo."""
     problemas = []
@@ -88,6 +95,7 @@ def verificar_respaldo(ruta):
     return out
 
 
+# ▸ FUNCIÓN: Copia segura de la base actual.
 def crear_respaldo(destino=None, motivo="manual"):
     """Respalda la BD actual. `destino`: archivo .db o carpeta (por defecto «respaldos/» junto a la BD)."""
     origen = _ruta_bd()
@@ -147,6 +155,7 @@ def _rotar(carpeta, conservar):
     return borrados
 
 
+# ▸ FUNCIÓN: Respaldo diario al abrir el programa.
 def respaldo_automatico():
     """Crea el respaldo diario si está activado y aún no hay uno de hoy. Devuelve el dict del respaldo o None.
     Nunca lanza: un fallo del respaldo no debe impedir abrir el programa (se registra)."""
@@ -165,6 +174,7 @@ def respaldo_automatico():
         return None
 
 
+# ▸ FUNCIÓN: Reemplaza la base actual por un respaldo.
 def restaurar_respaldo(ruta):
     """Reemplaza la BD actual por el respaldo `ruta` (verificado). Deja antes una copia «antes_de_restaurar».
     Reabre la BD restaurada. Devuelve {'restaurado', 'copia_previa', 'tramos'}."""

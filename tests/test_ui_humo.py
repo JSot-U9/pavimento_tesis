@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_humo.py
+# QUÉ HACE: Pruebas automáticas de la interfaz completa. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_deteccion.py, logica_roi.py, logica_tramos.py, nucleo/estructuras.py, tareas.py,
+#           ui/dialogo_parametros.py, ui/dialogo_reporte.py, ui/ventana_principal.py, tests/humo_ui.py
+# LO USAN : tests/test_ui_dron.py, tests/test_ui_entorno.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Pruebas de la interfaz con Tk real. Se omiten si no hay pantalla (usar `xvfb-run -a pytest`)."""
 import threading
 import time

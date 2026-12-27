@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : prototipo/pavimento_rgb.py
+# QUÉ HACE: Prototipo inicial de todo el sistema en un solo archivo (línea de órdenes). La aplicación de app/ no lo
+#           importa.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Detección de deterioros en pavimentos flexibles a partir de imágenes RGB (UAV).
 
@@ -62,6 +67,7 @@ COLORES = {                              # RGB para las imágenes anotadas
 # =============================================================================
 # Parámetros (todos modificables con --param clave=valor)
 # =============================================================================
+# ▸ CLASE: Parámetros del prototipo.
 @dataclass
 class Params:
     gsd_cm: float = 0.5                  # resolución espacial (cm/píxel)
@@ -224,6 +230,7 @@ def evaluar_calidad(rgb, valid, nodata, p):
 # =============================================================================
 # 3. Preprocesamiento
 # =============================================================================
+# ▸ FUNCIÓN: Corrige la iluminación.
 def preprocesar(gray, valid, p):
     """Normaliza la iluminación: I - gauss(I) + media (Sun, 2009, cap. 3)."""
     g = gray.astype(np.float32)
@@ -282,6 +289,7 @@ def longitud_esqueleto_px(sub):
     return h + v + math.sqrt(2.0) * (np.count_nonzero(d1) + np.count_nonzero(d2))
 
 
+# ▸ FUNCIÓN: Realce black-hat y umbral robusto.
 def segmentar_grietas(gray_norm, valid, gsd_m, p):
     """Black-hat (detecta líneas oscuras) + umbral robusto + cierre de puntos de ruptura + esqueleto."""
     g = cv2.GaussianBlur(gray_norm, (0, 0), 1.0)
@@ -304,6 +312,7 @@ def segmentar_grietas(gray_norm, valid, gsd_m, p):
     return closed, sk
 
 
+# ▸ FUNCIÓN: Mide y clasifica las grietas.
 def analizar_grietas(sk, closed, zona, gray, gsd_m, p):
     n, lab, st, _ = cv2.connectedComponentsWithStats(sk.astype(np.uint8), connectivity=8)
     dt = cv2.distanceTransform(closed, cv2.DIST_L2, 3)
@@ -369,6 +378,7 @@ def analizar_grietas(sk, closed, zona, gray, gsd_m, p):
 # =============================================================================
 # 5b. Piel de cocodrilo
 # =============================================================================
+# ▸ FUNCIÓN: Detecta celdas y zonas de piel de cocodrilo.
 def detectar_piel_cocodrilo(closed, gsd_m, p):
     """Celdas = regiones sin grieta completamente rodeadas por grietas, de tamaño tipo bloque (< 0.3 m)."""
     H, W = closed.shape
@@ -426,6 +436,7 @@ def detectar_piel_cocodrilo(closed, gsd_m, p):
 # =============================================================================
 # 5c. Baches
 # =============================================================================
+# ▸ FUNCIÓN: Detecta regiones con color distinto al pavimento.
 def detectar_baches(rgb, valid, gsd_m, p):
     """Regiones compactas cuya luminosidad/croma difiere del pavimento local. La profundidad NO se
     puede obtener de una imagen RGB 2D (requiere medición de campo)."""
@@ -505,6 +516,7 @@ def _en_nucleo(d, x0, y0, x1, y1):
     return x0 <= d["cx"] < x1 and y0 <= d["cy"] < y1
 
 
+# ▸ FUNCIÓN: Analiza una ventana con margen.
 def procesar_ventana(rgb, valid, x0, y0, x1, y1, margen_px, p):
     """Analiza [x0,x1)x[y0,y1) con margen de contexto y devuelve las detecciones cuyo centro cae dentro."""
     H, W = valid.shape
@@ -567,6 +579,7 @@ def kappa_cohen(y_true, y_pred):
     return float((po - pe) / (1 - pe)) if pe < 1 else 1.0
 
 
+# ▸ FUNCIÓN: Compara con la clasificación de campo.
 def validar(df_roi):
     """df_roi: una fila por ROI con 'tipo_campo' y 'tipos_detectados' (set)."""
     filas = []
@@ -613,6 +626,7 @@ def cargar_rois(path):
     return df
 
 
+# ▸ FUNCIÓN: Flujo completo para una imagen.
 def procesar_imagen(path, p, df_rois, escaneo, margen_m, tramo, mascara_path, tesela, out_dir, geo_t):
     nombre = os.path.basename(path)
     rgb, nodata_ext = leer_imagen(path)
@@ -729,6 +743,7 @@ def listar_imagenes(args):
     return out
 
 
+# ▸ FUNCIÓN: Interpreta las opciones de línea de órdenes.
 def main():
     ap = argparse.ArgumentParser(description="Detección de deterioros en pavimentos flexibles con imágenes RGB.")
     ap.add_argument("imagenes", nargs="+", help="imágenes u ortomosaicos (o carpetas)")

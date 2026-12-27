@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_automatico.py
+# QUÉ HACE: Pruebas automáticas del flujo desde un solo archivo. Se ejecutan con pytest.
+# USA     : logica_automatico.py, logica_comun.py, logica_roi.py, logica_tramos.py, ui/presentadores/base.py,
+#           ui/presentadores/p_tramos.py, tests/test_tiff.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Flujo de UN SOLO archivo (.jpg o .tif): tramo + eje + secciones sin CSV, y rechazo de otros formatos."""
 import cv2
 import numpy as np

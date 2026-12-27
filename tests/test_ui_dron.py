@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_dron.py
+# QUÉ HACE: Pruebas automáticas de las herramientas de ROI poligonal y medición. Se ejecutan con pytest.
+# USA     : logica_roi.py, logica_tramos.py, tests/humo_ui.py, tests/test_ui_humo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Interfaz: herramientas «ROI poligonal» y «Medir» del visor (Tk real; se omite sin pantalla)."""
 import pytest
 

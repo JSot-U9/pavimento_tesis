@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_f7.py
+# QUÉ HACE: Pruebas automáticas de la pantalla de comparación de métodos. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_deteccion.py, logica_roi.py, tareas.py, ui/presentadores/base.py,
+#           ui/presentadores/p_comparacion.py, tests/test_comparacion.py, tests/test_ui_f6.py,
+#           tests/test_validacion.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F7 · UI: presentador de comparación de métodos (sin Tk) y recorrido de humo de la pestaña «Métodos» (con Tk real)."""
 import pytest
 

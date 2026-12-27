@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/registro.py
+# QUÉ HACE: Registro de eventos y errores (log) en un archivo rotativo.
+# LO USAN : main.py, tests/test_respaldo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 registro.py
 ===========
@@ -45,6 +50,7 @@ def _carpeta_escribible(carpeta):
         return None
 
 
+# ▸ FUNCIÓN: Activa el registro y devuelve la ruta del archivo.
 def configurar(directorio=None, nivel="INFO", consola=True):
     carpeta = _carpeta_escribible(directorio or carpeta_por_defecto()) or _carpeta_escribible(
         os.path.join(tempfile.gettempdir(), "pavimento_tesis_logs"))

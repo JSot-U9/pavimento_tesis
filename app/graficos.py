@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/graficos.py
+# QUÉ HACE: Construye los gráficos de validación y estadística como figuras de matplotlib (sin interfaz).
+# USA     : nucleo/estructuras.py
+# LO USAN : reportes_pdf.py, ui/presentadores/p_estadistica.py, ui/vista_validacion.py, tests/test_ui_f5.py,
+#           tests/test_ui_f6.py
+# NOTA    : Las figuras las muestra ui/widget_figura.py y los reportes las insertan en los archivos.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 graficos.py
 ===========
@@ -58,6 +66,7 @@ def _vacia(fig, texto):
 
 
 # ===================================================================================== validación
+# ▸ FUNCIÓN: Barras de sensibilidad, especificidad y precisión por tipo de deterioro.
 def fig_metricas_por_tipo(metricas: dict, titulo="Métricas por tipo (IC 95 % de Wilson)") -> Figure:
     """Barras agrupadas sensibilidad / especificidad / precisión / F1 por tipo, con IC. Valor None = sin barra ('n/d')."""
     fig = _figura(7.2, 4.2, titulo, metricas.get("provisional", False))
@@ -87,6 +96,7 @@ def fig_metricas_por_tipo(metricas: dict, titulo="Métricas por tipo (IC 95 % de
     return fig
 
 
+# ▸ FUNCIÓN: Mapa de la matriz de confusión campo vs programa.
 def fig_matriz_confusion(mc: dict, titulo="Matriz de confusión", provisional=False, normalizar=False) -> Figure:
     """Matriz [referencia (filas) × predicción (columnas)] con el conteo en cada celda."""
     fig = _figura(5.6, 4.6, titulo, provisional)
@@ -114,6 +124,7 @@ def fig_matriz_confusion(mc: dict, titulo="Matriz de confusión", provisional=Fa
 
 
 # ===================================================================================== medidas
+# ▸ FUNCIÓN: Gráfico de concordancia entre medidas del programa y de campo.
 def fig_bland_altman(ba: Optional[dict], titulo="Bland-Altman", unidad="", provisional=False) -> Figure:
     """Diferencia (Python − campo) frente a la media de ambos, con sesgo y límites de acuerdo 95 %."""
     fig = _figura(6.0, 4.2, titulo, provisional)
@@ -133,6 +144,7 @@ def fig_bland_altman(ba: Optional[dict], titulo="Bland-Altman", unidad="", provi
     return fig
 
 
+# ▸ FUNCIÓN: Nube de puntos programa vs campo.
 def fig_dispersion(pares: list, variable: str, unidad="", titulo=None, provisional=False) -> Figure:
     """Python vs campo (un punto por ROI y tipo) con la recta y = x. `pares` = lista de dicts de error_de_medidas."""
     fig = _figura(5.6, 4.4, titulo or f"{variable}: Python vs campo", provisional)
@@ -171,6 +183,7 @@ def fig_conteos(totales: dict, titulo="Detecciones por tipo", provisional=False)
     return fig
 
 
+# ▸ FUNCIÓN: Compara métricas antes y después de calibrar.
 def fig_calibracion(res: dict, titulo="Calibración: antes y después") -> Figure:
     """Sensibilidad, precisión y F1 con los parámetros anteriores y con los calibrados (ROI de calibración)."""
     fig = _figura(5.6, 3.8, titulo, True, f"objetivo: {res['objetivo']} · {res['n_rois']} ROI de calibración")

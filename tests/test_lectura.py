@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_lectura.py
+# QUÉ HACE: Pruebas automáticas de los lectores de imágenes. Se ejecutan con pytest.
+# USA     : nucleo/estructuras.py, nucleo/lectura.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import cv2
 import numpy as np
 import pytest

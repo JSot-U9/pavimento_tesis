@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_parametros.py
+# QUÉ HACE: Pruebas automáticas de los parámetros del detector. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_configuracion.py, logica_deteccion.py, logica_tramos.py, modelos.py,
+#           nucleo/parametros.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import pytest
 
 from app.nucleo.parametros import PROVISIONALES, Params, aplicar_texto

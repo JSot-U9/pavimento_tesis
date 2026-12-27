@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/estructuras.py
+# QUÉ HACE: Estructuras de datos y excepciones que comparte el núcleo.
+# LO USAN : ejemplo_taray.py, graficos.py, logica_calibracion.py, logica_comparacion.py, logica_deteccion.py,
+#           logica_estadistica.py, logica_fichas.py, logica_reportes.py, logica_roi.py, logica_tramos.py y 36 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 estructuras.py
 ==============
@@ -48,6 +54,7 @@ COLORES = {
 }
 
 
+# ▸ CLASE: Un deterioro detectado con sus medidas.
 @dataclass
 class Deteccion:
     tipo: str
@@ -92,6 +99,7 @@ class Deteccion:
         return asdict(self)
 
 
+# ▸ CLASE: Informe de calidad de imagen.
 @dataclass
 class Calidad:
     calidad: str                             # 'Adecuada' | 'No adecuada'
@@ -113,6 +121,7 @@ class Calidad:
         return d
 
 
+# ▸ CLASE: Salida completa de un análisis.
 @dataclass
 class ResultadoAnalisis:
     detecciones: List[Deteccion]

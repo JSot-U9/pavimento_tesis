@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/memoria_via_larga.py
+# QUÉ HACE: Mide la memoria al procesar una vía sintética de 100 000 px.
+# USA     : nucleo/eje_via.py, nucleo/parametros.py, nucleo/pipeline.py, tests/sintetico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Script de medición (lo usa tests/test_memoria.py): procesa una vía sintética de 100 000 x 2 000 px
 (200 Mpx, 500 m a 0.5 cm/px) sin archivo, por teselas, y reporta el pico de memoria del proceso.
@@ -22,6 +27,7 @@ def pico_memoria_mb():
     return pico / (1024 * 1024) if sys.platform == "darwin" else pico / 1024
 
 
+# ▸ FUNCIÓN: Ejecuta la medición en un proceso propio.
 def main(ancho=100_000, alto=2_000, metodo="actual"):
     lector = LectorViaLarga(ancho=ancho, alto=alto)
     p = Params()

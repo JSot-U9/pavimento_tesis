@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/widget_figura.py
+# QUÉ HACE: Muestra figuras de matplotlib dentro de la interfaz.
+# LO USAN : ui/vista_estadistica.py, ui/vista_validacion.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 widget_figura.py
 ================
@@ -10,6 +15,7 @@ from tkinter import ttk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 
+# ▸ CLASE: Componente que dibuja las figuras de graficos.py.
 class VisorFigura(ttk.Frame):
     def __init__(self, master, vacio="Sin datos", **kw):
         super().__init__(master, **kw)

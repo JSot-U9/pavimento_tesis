@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/conftest.py
+# QUÉ HACE: Preparativos compartidos por las pruebas (fixtures de pytest): imagen de ejemplo, parámetros y base
+#           temporal.
+# USA     : basedatos.py, logica_tramos.py, nucleo/lectura.py, nucleo/parametros.py, tests/sintetico.py
+# LO USAN : tests/test_ancho.py, tests/test_deteccion.py, tests/test_sun.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Fixtures compartidas: imagen sintética de ejemplo (5 ROI conocidas), lector y parámetros."""
 import pytest
 
@@ -6,6 +13,7 @@ from app.nucleo.parametros import Params
 from tests.sintetico import ortomosaico_ejemplo
 
 
+# ▸ FUNCIÓN: Imagen sintética con ROI conocidas.
 @pytest.fixture(scope="session")
 def ejemplo():
     rgb, rois = ortomosaico_ejemplo()
@@ -33,6 +41,7 @@ import numpy as np
 from app import basedatos, logica_tramos
 
 
+# ▸ FUNCIÓN: Base de datos temporal para cada prueba.
 @pytest.fixture
 def bd():
     basedatos.inicializar(":memory:")

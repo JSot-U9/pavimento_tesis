@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_validacion.py
+# QUÉ HACE: Compara las detecciones con la referencia de campo y obtiene VP, FP, FN y VN por ROI y tipo.
+# USA     : basedatos.py, logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_roi.py,
+#           logica_tramos.py, modelos.py, nucleo/estructuras.py
+# LO USAN : logica_calibracion.py, logica_comparacion.py, logica_estadistica.py, logica_exportacion.py,
+#           logica_reportes.py, logica_tutorial.py, ui/presentadores/p_comparacion.py,
+#           ui/presentadores/p_estadistica.py, ui/presentadores/p_validacion.py, tests/test_comparacion.py y 6 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_validacion.py
 ====================
@@ -61,6 +70,7 @@ def _puntos(puntos):
     return arr
 
 
+# ▸ FUNCIÓN: Guarda una línea o polígono dibujado como referencia.
 def registrar_geometria_referencia(roi_id, tipo, puntos_px, origen="manual"):
     """Guarda una línea ('linea', >= 2 puntos) o un polígono ('poligono', >= 3) digitalizado dentro de la ROI
     (píxeles del ortomosaico). Puede haber varias por ROI; todas forman la referencia del `tipo_campo`."""
@@ -113,6 +123,8 @@ def tipos_presentes(roi, patologias):
 
 
 # ===================================================================================== solape por máscaras
+# ── FÓRMULA: Rasterizado de líneas y polígonos
+#    punto_máscara = (punto − esquina ROI) · escala ;  grosor de línea = 2 · tolerancia · escala + 1
 def _mascara(formas, region, escala, tol_px):
     """Máscara booleana (en la región de la ROI, reducida por `escala`) de una lista de formas
     [('linea'|'poligono', puntos)]. Las líneas se engrosan `tol_px` a cada lado (tolerancia)."""
@@ -134,6 +146,8 @@ def _mascara(formas, region, escala, tol_px):
     return m.astype(bool)
 
 
+# ── FÓRMULA: Coeficiente de Dice entre referencia (A) y detección (B)
+#    Dice = 2·|A ∩ B| / (|A| + |B|)
 def solape_dice(ref_formas, det_formas, region, tolerancia_px):
     """Coeficiente de Dice (0-1) entre la referencia y las detecciones dentro de `region`.
     None si ambas máscaras están vacías (no hay nada que comparar)."""
@@ -155,6 +169,9 @@ def _forma_deteccion(d):
 
 
 # ===================================================================================== núcleo puro
+# ── FÓRMULA: Clasificación VP / FP / FN / VN de una unidad (ROI, tipo)
+#    presente y detectado (con solape ≥ umbral, si hay geometría) → VP ; presente y no → FN
+#    ausente y detectado → FP ; ausente y no detectado → VN
 def clasificar_unidad(ref_presente, n_detecciones, solape=None, umbral=0.30):
     """(vp, fp, fn, vn) de UNA unidad (ROI, tipo). `solape` solo se usa si hay referencia geométrica
     (ref_presente y solape no None): con solape < umbral, la referencia cuenta como no encontrada (FN)."""
@@ -166,6 +183,7 @@ def clasificar_unidad(ref_presente, n_detecciones, solape=None, umbral=0.30):
     return (0, 1, 0, 0) if detectada else (0, 0, 0, 1)
 
 
+# ▸ FUNCIÓN: Clasifica cada tipo de deterioro dentro de una ROI.
 def evaluar_roi(roi, tipos_ref, detecciones, geometrias, umbral, tolerancia_px, modo="auto"):
     """Filas (una por tipo) de una ROI. `detecciones` = dicts de la ejecución en esa ROI;
     `geometrias` = GeometriaReferencia de la ROI (dicts)."""
@@ -188,6 +206,8 @@ def evaluar_roi(roi, tipos_ref, detecciones, geometrias, umbral, tolerancia_px, 
     return filas
 
 
+# ── FÓRMULA: Suma de VP, FP, FN y VN por tipo
+#    total = Σ sobre todas las ROI
 def totales_por_tipo(filas):
     out = {t: {"vp": 0, "fp": 0, "fn": 0, "vn": 0, "n": 0} for t in TIPOS}
     for f in filas:
@@ -234,6 +254,7 @@ def cargar_referencia(roi_ids):
     return out
 
 
+# ▸ FUNCIÓN: Evalúa todas las ROI de un tramo y guarda el resultado.
 def evaluar(tramo, ejecucion_ids=None, rol="prueba", metodo="actual", umbral_solape=None, tolerancia_m=None,
             modo="auto", solapes="bloquear", guardar=None):
     """Evalúa las ROI de `rol` del tramo contra la referencia de campo.
@@ -291,6 +312,8 @@ def evaluar(tramo, ejecucion_ids=None, rol="prueba", metodo="actual", umbral_sol
             adv.append(f"ROI {roi['codigo']}: varias ejecuciones la cubren; se usó la más reciente (#{e['id']})")
         usadas[e["id"]] = e
         dets = ld.listar_detecciones(e["id"], roi_id=roi["id"])
+        # ── FÓRMULA: Tolerancia en píxeles
+        #    tol_px = tolerancia_m / (gsd_cm / 100)
         tol_px = tol_m / (float(e["params_json"].get("gsd_cm", 0.5)) / 100.0)
         for f in evaluar_roi(roi, refs[roi["id"]]["tipos"], dets, refs[roi["id"]]["geometrias"], umbral, tol_px, modo):
             filas.append({**f, "ejecucion_id": e["id"]})
@@ -329,6 +352,7 @@ def _guardar(filas, umbral):
 
 
 # ===================================================================================== consultas
+# ▸ FUNCIÓN: Filas de validación guardadas; alimentan la estadística.
 def listar_validacion(ejecucion_id=None, tramo=None):
     """Filas guardadas (con código/rol de ROI y flag provisional de la ejecución)."""
     from app import logica_tramos

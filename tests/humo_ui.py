@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/humo_ui.py
+# QUÉ HACE: Recorrido rápido de la interfaz con datos de demostración; lo usan las pruebas de UI y las capturas.
+# USA     : basedatos.py, logica_fichas.py, logica_importacion.py, logica_roi.py, logica_tramos.py,
+#           tests/sintetico.py
+# LO USAN : scripts/captura_pantallas.py, scripts/captura_tutorial_real.py, tests/test_tutorial.py,
+#           tests/test_ui_dron.py, tests/test_ui_f5.py, tests/test_ui_f6.py, tests/test_ui_humo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Recorrido de humo de la interfaz con datos sintéticos (lo usan `tests/test_ui_humo.py` y
 `scripts/captura_pantallas.py`). Requiere pantalla (real o xvfb): `xvfb-run -a python scripts/captura_pantallas.py`.
@@ -19,6 +27,7 @@ R05;sano;;1500;1050;500;300
 """
 
 
+# ▸ FUNCIÓN: Crea los datos de demostración.
 def preparar_demo(carpeta, ruta_bd=":memory:"):
     """BD con un tramo T1 (ortomosaico sintético 2400x1400 a 0.5 cm/px), eje, 5 ROI y fichas de ejemplo."""
     basedatos.inicializar(ruta_bd)
@@ -44,6 +53,7 @@ def preparar_demo(carpeta, ruta_bd=":memory:"):
     return png, csv
 
 
+# ▸ FUNCIÓN: Espera a que la interfaz cumpla una condición.
 def esperar(ventana, cond, timeout=60.0):
     fin = time.time() + timeout
     while time.time() < fin:

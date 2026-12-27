@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/formularios.py
+# QUÉ HACE: Funciones auxiliares para los formularios generados desde los esquemas.
+# USA     : ui/presentadores/base.py
+# LO USAN : ui/panel_roi.py, ui/presentadores/p_validacion.py, ui/vista_fichas.py, ui/vista_tramos.py,
+#           ui/vista_validacion.py, ui/widgets.py, tests/test_ui_presentadores.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 formularios.py
 ==============
@@ -19,6 +26,7 @@ def sin_campos(esquema: List[dict], nombres: Iterable[str]) -> List[dict]:
     return [c for c in esquema if c["nombre"] not in quitar]
 
 
+# ▸ FUNCIÓN: Convierte una fila de datos en textos para el formulario.
 def datos_a_textos(esquema: List[dict], datos: dict) -> Dict[str, str]:
     """Dict de una fila de la BD -> textos para los campos del formulario."""
     datos = datos or {}
@@ -44,6 +52,7 @@ def pista(campo: dict) -> str:
     return " · ".join(partes)
 
 
+# ▸ FUNCIÓN: Separa los errores que corresponden a cada campo.
 def repartir_errores(esquema: List[dict], errores: Dict[str, str]) -> Tuple[Dict[str, str], Dict[str, str]]:
     """Separa los errores en (de campos de ESTE formulario, otros). Los otros se muestran en el área general."""
     nombres = {c["nombre"] for c in esquema}

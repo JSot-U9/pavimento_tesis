@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_validacion.py
+# QUÉ HACE: Pruebas automáticas de la validación VP/FP/FN/VN. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_comun.py, logica_deteccion.py, logica_fichas.py, logica_importacion.py,
+#           logica_roi.py, logica_tramos.py, logica_validacion.py, modelos.py, nucleo/estructuras.py y 2 más
+# LO USAN : tests/test_comparacion.py, tests/test_estadistica.py, tests/test_exportacion.py, tests/test_reportes.py,
+#           tests/test_ui_f5.py, tests/test_ui_f6.py, tests/test_ui_f7.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F5 · validación: VP/FP/FN/VN por ROI y tipo con casos FORZADOS, geometría de referencia, solapes y e2e."""
 import pytest
 

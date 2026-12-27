@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ejemplo_sintetico.py
+# QUÉ HACE: Genera el ejemplo sintético (imagen con deterioros conocidos, ROI y eje) para el tutorial y las pruebas.
+# LO USAN : scripts/generar_ejemplo.py, tests/test_tutorial.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 ejemplo_sintetico.py
 ====================
@@ -37,6 +42,7 @@ R05,Tramo sintetico,sano,,1500,1050,500,300,{NOMBRE_IMAGEN}
 EJE_CSV = "x,y\n0,700\n2400,700\n"
 
 
+# ▸ FUNCIÓN: Dibuja el ortomosaico sintético en memoria.
 def imagen_rgb():
     """Devuelve el ortomosaico sintético como arreglo uint8 (alto, ancho, 3) en RGB."""
     H, W = ALTO, ANCHO
@@ -98,6 +104,7 @@ def carpeta_incluida():
     return c if ok else None
 
 
+# ▸ FUNCIÓN: Deja los tres archivos del ejemplo en la carpeta indicada.
 def obtener(destino):
     """Deja los tres archivos del ejemplo en `destino`: los copia de la carpeta `ejemplo/` del proyecto y, si esa carpeta
     no está o está incompleta, los genera (salen idénticos). Devuelve sus rutas."""
@@ -115,6 +122,7 @@ def _rutas(carpeta):
             "eje": os.path.join(carpeta, NOMBRE_EJE)}
 
 
+# ▸ FUNCIÓN: Escribe la imagen, el CSV de ROI y el CSV del eje.
 def generar(carpeta):
     """Escribe los tres archivos del ejemplo en `carpeta` (se crea si no existe). Devuelve sus rutas."""
     os.makedirs(carpeta, exist_ok=True)

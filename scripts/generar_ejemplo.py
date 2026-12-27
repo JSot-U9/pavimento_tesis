@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : scripts/generar_ejemplo.py
+# QUÉ HACE: Regenera el ejemplo sintético del tutorial en una carpeta.
+# USA     : ejemplo_sintetico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Regenera el ejemplo sintético del tutorial (imagen, ROI y eje) en una carpeta: idéntico al de `ejemplo/`.
 

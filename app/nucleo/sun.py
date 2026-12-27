@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/sun.py
+# QUÉ HACE: Método 'sun' (Yao Sun, 2009): detección de grietas con umbral fractal. Alternativa al método 'actual'.
+# USA     : nucleo/estructuras.py, nucleo/grietas.py, nucleo/pipeline.py, nucleo/preprocesado.py
+# LO USAN : nucleo/pipeline.py, tests/test_sun.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 sun.py
 ======
@@ -61,6 +67,8 @@ FILAS_POR_LOTE = 200                          # bloques por lote: acota la memor
 
 
 # ====================================================================================== manta fractal
+# ── FÓRMULA: Máximo y mínimo de los 4 vecinos (arriba, abajo, izquierda, derecha)
+#    Base de la manta de cobertura fractal
 def _vecinos(P):
     """Máximo y mínimo de los 4 vecinos de cada píxel de bloques (n, 3, 3) ya rellenados con ceros (n, 5, 5)."""
     cuatro = (P[:, 0:3, 1:4], P[:, 2:5, 1:4], P[:, 1:4, 0:3], P[:, 1:4, 2:5])
@@ -77,6 +85,10 @@ def k_de_bloques(bloques, vecinos_superficie=0):
     vecinos_superficie : 0 = los vecinos son los píxeles de la imagen original (como el Matlab de Sun);
                          1 = los vecinos son las superficies u, b del paso anterior (ecuaciones 4-5 del texto).
     Fuera del bloque los vecinos valen 0. Las superficies saturan en 255 (tipo uint8 del Matlab)."""
+    # ── FÓRMULA: Manta de cobertura fractal (Sun, ec. 4-9), para ε = 2 … 9
+    #    U_ε = mín( máx(vecinos, U_{ε−1} + 1), 255 )   (superficie superior)
+    #    B_ε = mín( vecinos, B_{ε−1} + 1 )              (superficie inferior)
+    #    A(ε) = Σ(U_ε − B_ε) / (2ε)
     g = bloques.astype(np.float32)
     n = g.shape[0]
     P = np.zeros((n, 5, 5), np.float32)
@@ -96,6 +108,9 @@ def k_de_bloques(bloques, vecinos_superficie=0):
         U = np.minimum(np.maximum(mx, U + 1.0), 255.0)
         B = np.minimum(mn, B + 1.0)
         areas.append((U - B).sum(axis=(1, 2)) / (2.0 * eps))          # A(eps) = V(eps) / (2 eps)
+    # ── FÓRMULA: Ajuste por mínimos cuadrados de la ley fractal  A(ε) = k · ε^m
+    #    log A = log k + m · log ε
+    #    m = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² ;  k = 10^(ȳ − m·x̄)
     y = np.log10(np.stack(areas, axis=1).astype(np.float64))          # (n, 8)
     xm, ym = _LOG_ESC.mean(), y.mean(axis=1)
     pendiente = ((_LOG_ESC - xm) * (y - ym[:, None])).sum(axis=1) / ((_LOG_ESC - xm) ** 2).sum()
@@ -108,6 +123,8 @@ def _bloques_validos(valido, origen, nucleo):
     H, W = valido.shape
     ox, oy = origen
     nx0, ny0, nx1, ny1 = (0, 0, W, H) if nucleo is None else nucleo
+    # ── FÓRMULA: Alineación de los bloques 3×3 a coordenadas globales múltiplos de 3
+    #    desfase = (−origen) mod 3   (así el resultado no depende del tamaño de tesela)
     c0 = (-ox) % VENTANA
     r0 = (-oy) % VENTANA
     rs = np.arange(r0, H - VENTANA + 1, VENTANA)
@@ -138,11 +155,15 @@ def kmin_ventana(gris, valido, origen=(0, 0), nucleo=None, vecinos_superficie=0)
     return mejor
 
 
+# ── FÓRMULA: Umbral de Sun
+#    T = truncar(alfa · k_min + beta)
 def umbral_de_kmin(kmin, p):
     """T = fix(alfa * kmin + beta)  (fix de Matlab = truncar hacia cero), SIN el tope."""
     return float(math.trunc(p.sun_alfa * kmin + p.sun_beta))
 
 
+# ── FÓRMULA: Umbral efectivo (con tope)
+#    T_ef = mín(T, media − sun_contraste_min)
 def umbral_efectivo(kmin, media, p):
     """(T efectivo, limitado): T de Sun acotado a media - sun_contraste_min (ver la descripción del módulo)."""
     t = umbral_de_kmin(kmin, p)
@@ -151,6 +172,8 @@ def umbral_efectivo(kmin, media, p):
 
 
 # ====================================================================================== realce
+# ── FÓRMULA: Realce de Sun (ec. 1)
+#    f* = f − f_blur + m , recortado a 0–255  (m = gris medio de la calzada)
 def realzar(gris, valido, media, p):
     """f* = f - f_blur + m (ec. 1 de Sun) con la media `m` dada. Fuera de la calzada se usa `m` para no crear bordes falsos."""
     g = np.where(valido, gris.astype(np.float32), np.float32(media))
@@ -165,6 +188,7 @@ def _gris(rgb):
 
 
 # ====================================================================================== preparación (kmin global)
+# ▸ CLASE: Pasadas previas para calcular estadísticos de toda la región.
 class PreparacionSun:
     """Estadísticos GLOBALES de la región que necesita el método. El pipeline recorre las teselas `etapas` veces:
 
@@ -186,6 +210,8 @@ class PreparacionSun:
         nx0, ny0, nx1, ny1 = (0, 0, gris.shape[1], gris.shape[0]) if nucleo is None else nucleo
         if etapa == 1:
             v = valido[ny0:ny1, nx0:nx1]
+            # ── FÓRMULA: Suma para la media global de gris
+            #    m = Σ gris / n.º de píxeles válidos (se divide en cerrar())
             self._suma += float(gris[ny0:ny1, nx0:nx1][v].sum(dtype=np.float64))
             self._n += int(v.sum())
         else:
@@ -222,6 +248,8 @@ def contexto_local(rgb, valido, p, origen=(0, 0), nucleo=None):
 
 
 # ====================================================================================== morfología y ruido
+# ── FÓRMULA: Conversión de metros a píxeles
+#    px = redondear(metros / gsd_m), acotado a [mínimo, máximo]
 def _px(metros, gsd_m, minimo=1, maximo=60):
     return int(min(maximo, max(minimo, round(metros / gsd_m))))
 
@@ -232,6 +260,8 @@ def cierre(mascara, radio_px):
     return cv2.morphologyEx(mascara.astype(np.uint8), cv2.MORPH_CLOSE, k)
 
 
+# ── FÓRMULA: Limpieza de ruido de Sun
+#    salida(p) = m(p) y (m(p+q1) o … o m(p+q8)), con q = desplazamientos de ±d en filas, columnas y diagonales
 def quitar_ruido(mascara, d):
     """Limpieza de ruido de Sun (cap. 4.2): un píxel brillante se elimina si los 8 puntos a distancia `d`
     (±d en filas, columnas y diagonales) son oscuros. Los píxeles a menos de `d` del borde no se tocan."""
@@ -252,12 +282,15 @@ def quitar_ruido(mascara, d):
 
 
 # ====================================================================================== puntos de ruptura (reescrito)
+# ── FÓRMULA: Extremos del esqueleto
+#    extremo = píxel del esqueleto con exactamente 1 vecino (suma 3×3 − 1 = 1)
 def _extremos(esq):
     vecinos = cv2.filter2D(esq.astype(np.float32), -1, np.ones((3, 3), np.float32),
                            borderType=cv2.BORDER_CONSTANT) - 1.0
     return esq & (vecinos == 1)
 
 
+# ▸ FUNCIÓN: Une grietas interrumpidas.
 def conectar_rupturas(mascara, gsd_m, p):
     """Une los puntos de ruptura de las grietas.
 
@@ -290,6 +323,8 @@ def conectar_rupturas(mascara, gsd_m, p):
         propios = [i for i in propios if etiqueta[i] == lbl and (pts[i, 0] != x or pts[i, 1] != y)]
         if not propios:
             continue
+        # ── FÓRMULA: Tangente unitaria en el extremo de una grieta
+        #    t = (extremo − centroide de sus píxeles cercanos) / norma
         t = np.array([x, y], float) - pts[propios].mean(axis=0)
         nt = float(np.hypot(*t))
         if nt < 1e-6:
@@ -299,6 +334,10 @@ def conectar_rupturas(mascara, gsd_m, p):
         if not cand:
             continue
         v = pts[cand] - np.array([x, y], float)
+        # ── FÓRMULA: Proyección de cada candidato sobre la tangente
+        #    avance  = v · t          (distancia hacia delante)
+        #    lateral = |vx·ty − vy·tx|  (distancia perpendicular)
+        #    Se une el candidato más cercano con 0.5 < avance ≤ hueco_max y lateral ≤ hueco_lateral
         avance = v @ t
         lateral = np.abs(v[:, 0] * t[1] - v[:, 1] * t[0])
         ok = (avance > 0.5) & (avance <= gap) & (lateral <= lat)
@@ -320,6 +359,7 @@ def _filtrar_componentes(esq, minimo_px):
 
 
 # ====================================================================================== método
+# ▸ FUNCIÓN: Cadena completa del método sobre una ventana.
 def _metodo_sun(rgb, valido, p, eje, origen, nucleo=None, contexto=None):
     """Método 'sun' sobre una ventana. `contexto` = {'media', 'kmin', 'umbral'} global de la región (lo entrega el
     pipeline); si falta, se calcula con esta ventana sola."""
@@ -329,6 +369,8 @@ def _metodo_sun(rgb, valido, p, eje, origen, nucleo=None, contexto=None):
     if contexto is None:
         return []
     gsd = p.gsd_m
+    # ── FÓRMULA: Segmentación de Sun
+    #    grieta = (f* < T_ef) y píxel de calzada válida
     realzada = realzar(gris, valido, contexto["media"], p)
     binaria = ((realzada < contexto["umbral"]) & valido).astype(np.uint8)
     cerrada = cierre(binaria, _px(p.sun_cierre_m, gsd, 1, 25))
@@ -345,6 +387,7 @@ def _metodo_sun(rgb, valido, p, eje, origen, nucleo=None, contexto=None):
     return dets
 
 
+# ▸ FUNCIÓN: Inscribe el método en pipeline.py.
 def registrar():
     """Registra 'sun' en el pipeline (lo llama pipeline al final de su importación)."""
     from app.nucleo import pipeline

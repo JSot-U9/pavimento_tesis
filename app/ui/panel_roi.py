@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/panel_roi.py
+# QUÉ HACE: Panel de ROI: lista, formulario, roles, solapes e importación.
+# USA     : ui/dialogo_reporte.py, ui/presentadores/formularios.py, ui/presentadores/p_roi.py, ui/widgets.py
+# LO USAN : ui/vista_analisis.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 panel_roi.py
 ============
@@ -13,6 +19,7 @@ from app.ui.presentadores.p_roi import COLUMNAS, OPCIONES_IMPORTACION_ROI, Prese
 from app.ui.widgets import Banner, FormularioEsquema, FrameDesplazable, TablaTreeview
 
 
+# ▸ CLASE: Panel visual; delega la lógica en presentadores/p_roi.py.
 class PanelROI(ttk.Frame):
     def __init__(self, master, ctx, al_cambiar=None, al_ir=None):
         super().__init__(master, padding=6)

@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/base.py
+# QUÉ HACE: Piezas comunes de los presentadores: resultado de operaciones, estado compartido y formatos de texto.
+# USA     : logica_comun.py, nucleo/estructuras.py
+# LO USAN : ui/presentadores/formularios.py, ui/presentadores/p_analisis.py, ui/presentadores/p_calibracion.py,
+#           ui/presentadores/p_comparacion.py, ui/presentadores/p_estadistica.py, ui/presentadores/p_fichas.py,
+#           ui/presentadores/p_reportes.py, ui/presentadores/p_roi.py, ui/presentadores/p_tramos.py,
+#           ui/presentadores/p_tutorial.py y 11 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 base.py (presentadores)
 =======================
@@ -22,6 +31,7 @@ from app.nucleo.estructuras import ErrorDependencia, ErrorLectura
 log = logging.getLogger("pavimento.ui")
 
 
+# ▸ CLASE: Respuesta estándar (ok, datos, errores, mensaje) que reciben las vistas.
 @dataclass
 class Resultado:
     ok: bool = True
@@ -43,6 +53,7 @@ class Resultado:
         return "\n".join(lineas)
 
 
+# ▸ FUNCIÓN: Ejecuta una función de lógica y convierte sus errores en un Resultado.
 def proteger(fn: Callable, *args, **kwargs) -> Resultado:
     """Llama a `fn` y devuelve Resultado. Los ErrorValidacion conservan TODOS sus mensajes por campo."""
     try:
@@ -68,6 +79,7 @@ def proteger(fn: Callable, *args, **kwargs) -> Resultado:
     return Resultado(True, datos=datos, advertencias=adv)
 
 
+# ▸ CLASE: Tramo activo y eventos para avisar a las demás pestañas.
 class Contexto:
     """Estado compartido entre pestañas. Eventos: 'tramo_activo', 'tramos', 'rois', 'eje', 'ortomosaico',
     'ejecuciones', 'fichas', 'bd'. Los suscriptores se llaman en el hilo principal."""

@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/reportes_xlsx.py
+# QUÉ HACE: Genera el libro Excel del tramo, una tabla por hoja.
+# USA     : reportes_tablas.py
+# LO USAN : logica_reportes.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 reportes_xlsx.py
 ================
@@ -97,6 +103,7 @@ def _hoja(wb, nombre, cols, filas, titulo, nota, provisional):
     return ws
 
 
+# ▸ FUNCIÓN: Hoja inicial de resumen.
 def _resumen(wb, d):
     ws = wb.active
     ws.title = "Resumen"
@@ -143,6 +150,7 @@ def _resumen(wb, d):
         ws.column_dimensions[col].width = 24
 
 
+# ▸ FUNCIÓN: Arma y guarda el libro completo.
 def escribir_xlsx(datos, ruta):
     wb = Workbook()
     _resumen(wb, datos)

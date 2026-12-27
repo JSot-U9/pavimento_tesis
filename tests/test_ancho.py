@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ancho.py
+# QUÉ HACE: Pruebas automáticas de la medición del ancho de grietas. Se ejecutan con pytest.
+# USA     : nucleo/lectura.py, nucleo/medidas.py, nucleo/parametros.py, nucleo/pipeline.py, tests/conftest.py,
+#           tests/sintetico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Verificación del ancho de grieta con grietas SINTÉTICAS de ancho exacto conocido.
 El motor anterior sobrestimaba ~1.2-1.6x; el método nuevo (perfil de gris a media altura) debe

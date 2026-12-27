@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/visor.py
+# QUÉ HACE: Visor del ortomosaico (Canvas de Tk) con zoom, capas y herramientas de dibujo. Los cálculos están en
+#           visor_modelo.py.
+# USA     : nucleo/estructuras.py, ui/estilos.py, ui/imagen_visor.py, ui/visor_modelo.py, ui/widgets.py
+# LO USAN : ui/vista_analisis.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 visor.py
 ========
@@ -41,6 +48,7 @@ AYUDA = {
 REFRESCO_MS = 40
 
 
+# ▸ CLASE: Componente del visor.
 class VisorOrtomosaico(ttk.Frame):
     def __init__(self, master, al_roi=None, al_eje=None, al_ventana=None, al_seleccion=None, al_cursor=None,
                  al_roi_poligono=None, al_medida=None, **kw):
@@ -107,6 +115,7 @@ class VisorOrtomosaico(ttk.Frame):
         c.bind("<minus>", lambda e: self.zoom(1 / vm.ZOOM_PASO))
         c.bind("<Key-0>", lambda e: self.ajustar())
 
+    # ▸ FUNCIÓN: Abre una imagen en el visor.
     # ---------------------------------------------------------------- carga
     def cargar(self, ruta: Optional[str], ancho=None, alto=None, gsd_cm=0.5):
         """Muestra un ortomosaico (o lo quita con ruta=None). La lectura ocurre en un hilo."""
@@ -161,6 +170,7 @@ class VisorOrtomosaico(ttk.Frame):
         self._eje = [tuple(v) for v in vertices] if vertices else None
         self._dibujar_superposicion()
 
+    # ▸ FUNCIÓN: Dibuja las detecciones sobre la imagen.
     def fijar_detecciones(self, dets, seleccion=None):
         self._dets, self._det_sel = list(dets), seleccion
         self._dibujar_superposicion()
@@ -216,6 +226,7 @@ class VisorOrtomosaico(ttk.Frame):
     def modo(self):
         return self._modo.get()
 
+    # ▸ FUNCIÓN: Cambia de herramienta (mover, ROI, eje, medir...).
     def fijar_modo(self, modo):
         self._modo.set(modo)
         self._cambio_modo()
@@ -518,6 +529,8 @@ class VisorOrtomosaico(ttk.Frame):
 
     def _barra_escala(self):
         c, m = self.lienzo, self.modelo
+        # ── FÓRMULA: Barra de escala del visor
+        #    metros por píxel de pantalla = gsd_m / zoom ; se elige un valor 1, 2, 5 o 10 × 10ⁿ cercano a 110 px
         m_por_px = (self.gsd_cm / 100.0) / m.escala
         objetivo = 110 * m_por_px
         pot = 10 ** math.floor(math.log10(objetivo))

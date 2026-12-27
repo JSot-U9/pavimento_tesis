@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_estadistica.py
+# QUÉ HACE: Pestaña Estadística: tablas y gráficos de la validación.
+# USA     : nucleo/estructuras.py, ui/dialogo_reporte.py, ui/presentadores/p_estadistica.py, ui/widget_figura.py,
+#           ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_estadistica.py
 ====================
@@ -55,6 +62,7 @@ class _TablaYFigura(ttk.Frame):
         self.fig.mostrar(self.pres.figura(self.claves_activas[i]) if i >= 0 else None)
 
 
+# ▸ CLASE: Pantalla; la lógica está en presentadores/p_estadistica.py.
 class VistaEstadistica(ttk.Frame):
     def __init__(self, master, ctx):
         super().__init__(master, padding=4)
@@ -175,6 +183,7 @@ class VistaEstadistica(ttk.Frame):
         self.banner.mostrar("" if self._claves else "No hay validación guardada para este tramo: valide en la pestaña "
                                                     "Validación.", "aviso")
 
+    # ▸ FUNCIÓN: Calcula y muestra los resultados del conjunto elegido.
     def calcular(self):
         i = self.combo.current()
         self.pres.elegir_grupo(self._claves[i] if i >= 0 else None)

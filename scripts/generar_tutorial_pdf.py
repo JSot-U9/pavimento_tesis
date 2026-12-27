@@ -1,3 +1,7 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : scripts/generar_tutorial_pdf.py
+# QUÉ HACE: Genera Tutorial_con_capturas.pdf.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Genera `Tutorial_con_capturas.pdf` (tutorial reescrito: un solo archivo JPG/TIF + recorrido completo con el ejemplo).
 
@@ -87,6 +91,7 @@ def pie(canvas, doc):
     canvas.restoreState()
 
 
+# ▸ FUNCIÓN: Arma el PDF con texto, tablas y figuras.
 def construir(carpeta_real, salida):
     ley = json.load(open(os.path.join(carpeta_real, "leyendas.json"), encoding="utf-8"))
     cap = os.path.join(RAIZ, "capturas")

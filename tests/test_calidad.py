@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_calidad.py
+# QUÉ HACE: Pruebas automáticas de la evaluación de calidad de imagen. Se ejecutan con pytest.
+# USA     : nucleo/calidad.py, nucleo/parametros.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import cv2
 import numpy as np
 

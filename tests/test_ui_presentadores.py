@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_presentadores.py
+# QUÉ HACE: Pruebas automáticas de los presentadores. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_deteccion.py, logica_fichas.py, logica_roi.py, logica_tramos.py,
+#           nucleo/estructuras.py, nucleo/parametros.py, tareas.py, ui/presentadores/base.py,
+#           ui/presentadores/formularios.py y 5 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Presentadores de la UI (lógica sin pantalla): solo llaman a logica_* y devuelven Resultado/dicts."""
 import dataclasses
 import threading

@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_roi.py
+# QUÉ HACE: Regiones de interés (ROI): alta y edición, progresivas, roles calibración/prueba y solapes.
+# USA     : basedatos.py, logica_comun.py, logica_tramos.py, modelos.py, nucleo/eje_via.py, nucleo/estructuras.py
+# LO USAN : logica_automatico.py, logica_calibracion.py, logica_deteccion.py, logica_estadistica.py,
+#           logica_exportacion.py, logica_importacion.py, logica_reportes.py, logica_tutorial.py,
+#           logica_validacion.py, ui/presentadores/p_analisis.py y 24 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_roi.py
 =============
@@ -42,6 +50,9 @@ def esquema_roi():
     return esquema(CAMPOS_ROI)
 
 
+# ── FÓRMULA: Área de la ROI (m²)
+#    polígono (fórmula del zapatero): A = |Σ(x_i·y_{i+1} − x_{i+1}·y_i)| / 2 · gsd²
+#    rectángulo: A = (x1 − x0) · (y1 − y0) · gsd²
 def area_m2(roi, gsd_cm):
     """Área de la ROI (m²): la del polígono si la ROI tiene uno, si no la del rectángulo."""
     poli = roi.get("poligono_px")
@@ -62,6 +73,7 @@ def _progresivas(s, tramo, x0, y0, x1, y1):
     return round(float(min(p)), 2), round(float(max(p)), 2)
 
 
+# ▸ FUNCIÓN: Valida y crea una ROI dentro de una sesión.
 def _crear_roi(s, tramo, datos):
     """Crea la ROI en la sesión `s`. Devuelve (modelo, advertencias). Lo usan los importadores."""
     extra = {k: datos[k] for k in _CLAVES_EXTRA if datos.get(k) is not None}
@@ -141,6 +153,7 @@ def _actualizar_roi(s, r, cambios):
 
 
 
+# ▸ FUNCIÓN: Modifica una ROI y recalcula lo que depende de su posición.
 def actualizar_roi(roi_id, cambios):
     with basedatos.nueva_sesion() as s:
         return _actualizar_roi(s, obtener(s, ROI, roi_id, "ROI"), cambios)
@@ -176,12 +189,15 @@ def cambiar_rol(roi_id, rol):
 
 
 # ------------------------------------------------------------------------------------ solapes y reparto
+# ── FÓRMULA: Área común de dos rectángulos (px²)
+#    A = máx(0, mín(x1) − máx(x0)) · máx(0, mín(y1) − máx(y0))
 def _interseccion(a, b):
     w = min(a["x1"], b["x1"]) - max(a["x0"], b["x0"])
     h = min(a["y1"], b["y1"]) - max(a["y0"], b["y0"])
     return max(0, w) * max(0, h)
 
 
+# ▸ FUNCIÓN: Detecta ROI que se superponen.
 def rois_solapados(tramo, solo_calibracion_vs_prueba=False):
     """Pares de ROI cuyos rectángulos se intersectan. Un solape entre una ROI de calibración y una de
     prueba invalida la validación (los datos de prueba influyeron en la calibración)."""
@@ -193,12 +209,15 @@ def rois_solapados(tramo, solo_calibracion_vs_prueba=False):
                 continue
             ar = _interseccion(a, b)
             if ar > 0:
+                # ── FÓRMULA: Fracción de solape
+                #    fracción = área común / área de la ROI menor
                 menor = min((a["x1"] - a["x0"]) * (a["y1"] - a["y0"]), (b["x1"] - b["x0"]) * (b["y1"] - b["y0"]))
                 out.append({"a": a["codigo"], "b": b["codigo"], "area_px": ar, "fraccion_menor": ar / menor,
                             "roles": (a["rol"], b["rol"])})
     return out
 
 
+# ▸ FUNCIÓN: Reparte las ROI entre calibración y prueba.
 def asignar_roles(tramo, proporcion_calibracion=0.5, semilla=42, reasignar=False):
     """Reparto ESTRATIFICADO (por tipo_campo) y reproducible en calibración / prueba.
 
@@ -218,6 +237,8 @@ def asignar_roles(tramo, proporcion_calibracion=0.5, semilla=42, reasignar=False
         for tipo, lista in sorted(grupos.items()):
             n = len(lista)
             random.Random(f"{semilla}:{tipo}").shuffle(lista)
+            # ── FÓRMULA: Reparto estratificado calibración / prueba
+            #    n_cal = redondear(n · proporción), entre 1 y n − 1 (0 si solo hay 1 ROI)
             ncal = 0 if n == 1 else min(n - 1, max(1, round(n * proporcion_calibracion)))
             if n == 1:
                 adv.append(f"solo hay 1 ROI de tipo '{tipo}': se asigna a prueba y no habrá calibración para ese tipo")

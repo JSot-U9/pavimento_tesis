@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_configuracion.py
+# QUÉ HACE: Configuración persistente del programa y parámetros base del detector.
+# USA     : basedatos.py, logica_comun.py, modelos.py, nucleo/parametros.py
+# LO USAN : logica_calibracion.py, logica_comparacion.py, logica_deteccion.py, logica_estadistica.py,
+#           logica_reportes.py, logica_respaldo.py, logica_tutorial.py, logica_validacion.py,
+#           ui/presentadores/p_analisis.py, ui/presentadores/p_comparacion.py y 11 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_configuracion.py
 =======================
@@ -74,6 +82,7 @@ def _validar(clave, valor):
     return valor
 
 
+# ▸ FUNCIÓN: Lee un valor de configuración.
 def obtener(clave):
     if clave not in DEFAULTS:
         raise ErrorValidacion({clave: "clave desconocida"})
@@ -82,6 +91,7 @@ def obtener(clave):
         return DEFAULTS[clave] if fila is None else fila.valor
 
 
+# ▸ FUNCIÓN: Valida y guarda un valor de configuración.
 def establecer(clave, valor):
     valor = _validar(clave, valor)
     with basedatos.nueva_sesion() as s:
@@ -99,6 +109,7 @@ def todas():
     return {k: guardado.get(k, v) for k, v in DEFAULTS.items()}
 
 
+# ▸ FUNCIÓN: Parámetros del detector vigentes.
 def params_base():
     d = obtener("params_base")
     return Params.desde_dict(d).migrar() if d else Params()
@@ -111,6 +122,7 @@ def _huella(p, metodo="actual"):
     return q.huella() if metodo == "sun" else q.huella_nucleo()
 
 
+# ▸ FUNCIÓN: Guarda parámetros nuevos y marca si vienen de una calibración.
 def guardar_params_base(params, calibrado=False):
     """Guarda los Params base. calibrado=True SOLO tras calibrar con ROI reales (F5)."""
     params.validar()
@@ -118,6 +130,7 @@ def guardar_params_base(params, calibrado=False):
     establecer("params_calibrados_huella", _huella(params) if calibrado else None)
 
 
+# ▸ FUNCIÓN: Indica si los parámetros aún no fueron calibrados con datos reales.
 def es_provisional(params, metodo="actual"):
     """True salvo que `params` sean exactamente los marcados como calibrados con datos reales.
     El método 'sun' siempre es PROVISIONAL mientras no se marque su calibración (`params_calibrados_huella_sun`)."""

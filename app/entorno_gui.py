@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/entorno_gui.py
+# QUÉ HACE: Ventanas (Tkinter) que avisan de librerías faltantes y ofrecen instalarlas.
+# USA     : entorno.py
+# LO USAN : ui/dependencias.py, ui/ventana_principal.py, main.py, tests/test_ui_entorno.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 entorno_gui.py
 ==============
@@ -98,6 +104,7 @@ class _DialogoInstalacion:
         return self.resultado
 
 
+# ▸ FUNCIÓN: Muestra la ventana de instalación con el registro de pip.
 def ofrecer_instalar(padre, deps: Sequence[entorno.Dependencia], razon: str) -> str:
     """Muestra la ventana de instalación (ver módulo). `padre` es la ventana principal."""
     if entorno.es_congelado():
@@ -116,6 +123,7 @@ def preguntar_reinicio(padre) -> bool:
                                "¿Reiniciar ahora?", parent=padre)
 
 
+# ▸ FUNCIÓN: Tabla de dependencias del menú Ayuda.
 def mostrar_estado(padre, al_reiniciar=None) -> None:
     """Ayuda ▸ Comprobar instalación: tabla de dependencias y botón para instalar lo que falta."""
     win = tk.Toplevel(padre)
@@ -165,6 +173,7 @@ def mostrar_estado(padre, al_reiniciar=None) -> None:
     llenar()
 
 
+# ▸ FUNCIÓN: Primera verificación de main.py: True si el programa puede continuar.
 def asegurar_arranque() -> bool:
     """Se llama al inicio de main.py. True = se puede seguir; False = el usuario canceló o no se pudo."""
     if entorno.es_congelado():                    # el .exe lleva todo dentro; si algo faltara lo detecta --comprobar en CI

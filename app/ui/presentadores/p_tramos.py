@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_tramos.py
+# QUÉ HACE: Lógica de la pestaña Tramos.
+# USA     : logica_automatico.py, logica_comun.py, logica_importacion.py, logica_tramos.py,
+#           nucleo/metadatos_dron.py, ui/presentadores/base.py
+# LO USAN : ui/ventana_principal.py, ui/vista_analisis.py, ui/vista_tramos.py, tests/test_automatico.py,
+#           tests/test_ui_presentadores.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_tramos.py
 ===========
@@ -39,6 +47,7 @@ def leer_entero_opcional(texto, campo):
         raise ErrorValidacion({campo: f"'{texto}' no es un número entero"}) from None
 
 
+# ▸ CLASE: Controlador de tramos, ortomosaico y eje.
 class PresentadorTramos:
     def __init__(self, ctx):
         self.ctx = ctx
@@ -118,6 +127,7 @@ class PresentadorTramos:
         """Datos de vuelo de una foto de dron (None en `datos` si el archivo no es una foto de dron)."""
         return proteger(logica_tramos.informacion_foto, ruta)
 
+    # ▸ FUNCIÓN: Crea el tramo completo desde un solo archivo.
     def analizar_imagen(self, ruta, gsd_texto="", seccion_texto="") -> Resultado:
         """Flujo de UN SOLO archivo (.jpg/.tif): crea tramo, eje y secciones. `datos` = dict de logica_automatico."""
         def _f():

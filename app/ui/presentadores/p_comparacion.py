@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_comparacion.py
+# QUÉ HACE: Lógica de la pestaña Métodos.
+# USA     : logica_comparacion.py, logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_roi.py,
+#           logica_validacion.py, nucleo/pipeline.py, tareas.py, ui/presentadores/base.py
+# LO USAN : ui/vista_comparacion.py, tests/test_ui_f7.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_comparacion.py
 ================
@@ -23,6 +30,7 @@ COLUMNAS_RENDIMIENTO = (("metodo", "Método", 80), ("n", "Ejecuciones", 80), ("s
                         ("spm", "s / Mpx", 70), ("ram", "RAM adic. máx. (MB)", 130))
 
 
+# ▸ CLASE: Controlador de la comparación 'actual' vs 'sun'.
 class PresentadorComparacion:
     def __init__(self, ctx, gestor: Optional[GestorTareas] = None):
         self.ctx = ctx
@@ -63,6 +71,7 @@ class PresentadorComparacion:
             r.advertencias = [lc.AVISO_PROVISIONAL]
         return r
 
+    # ▸ FUNCIÓN: Analiza, valida y compara en segundo plano.
     # ---------------------------------------------------------------- analizar y validar con ambos
     def iniciar(self, tramo_id) -> Resultado:
         if self.gestor.ocupado:

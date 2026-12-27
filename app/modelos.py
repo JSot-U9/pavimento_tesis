@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/modelos.py
+# QUÉ HACE: Esquema de la base de datos: cada clase es una tabla (SQLAlchemy).
+# LO USAN : basedatos.py, logica_automatico.py, logica_configuracion.py, logica_deteccion.py, logica_estadistica.py,
+#           logica_fichas.py, logica_importacion.py, logica_roi.py, logica_tramos.py, logica_validacion.py y 6 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 modelos.py
 ==========
@@ -35,6 +41,7 @@ def _ahora():
     return datetime.now().replace(microsecond=0)
 
 
+# ▸ CLASE: Clase base común de las tablas.
 class Base(DeclarativeBase):
     def a_dict(self):
         """Todas las columnas como diccionario (valores simples; JSON ya deserializado)."""
@@ -42,6 +49,7 @@ class Base(DeclarativeBase):
 
 
 # ===================================================================================== Ficha 1
+# ▸ CLASE: Tramo de vía analizado (Ficha 1).
 class Tramo(Base):
     __tablename__ = "tramo"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -85,6 +93,7 @@ class Tramo(Base):
                                                                   passive_deletes=True)
 
 
+# ▸ CLASE: Eje de vía guardado como polilínea.
 class EjeVia(Base):
     """Eje de vía: polilínea. Se conserva el historial; el vigente es el de mayor id."""
     __tablename__ = "eje_via"
@@ -184,6 +193,7 @@ class Inspeccion(Base):
     __table_args__ = (CheckConstraint("observador IN (1, 2)", name="ck_inspeccion_observador"),)
 
 
+# ▸ CLASE: Deterioro registrado en una inspección de campo.
 class Patologia(Base):
     __tablename__ = "patologia"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -233,6 +243,7 @@ class Severidad(Base):                                                 # Ficha 3
 
 
 # ===================================================================================== ROI
+# ▸ CLASE: Región de interés en píxeles.
 class ROI(Base):
     """Región de interés: rectángulo en píxeles (lo que analiza el motor) + polígono opcional."""
     __tablename__ = "roi"
@@ -277,6 +288,7 @@ class GeometriaReferencia(Base):
 
 
 # ===================================================================================== Análisis (Ficha 6)
+# ▸ CLASE: Una corrida del detector con sus parámetros y calidad de imagen.
 class EjecucionAnalisis(Base):
     __tablename__ = "ejecucion_analisis"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -328,6 +340,7 @@ class RendimientoEjecucion(Base):
     ram_adicional_mb: Mapped[Optional[float]] = mapped_column(Float)
 
 
+# ▸ CLASE: Deterioro encontrado por el programa.
 class Deteccion(Base):
     __tablename__ = "deteccion"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -379,6 +392,7 @@ class CaracteristicaROI(Base):
 
 
 # ===================================================================================== Validación (F5)
+# ▸ CLASE: Resultado VP/FP/FN/VN de una ejecución.
 class Validacion(Base):
     __tablename__ = "validacion"
     id: Mapped[int] = mapped_column(primary_key=True)

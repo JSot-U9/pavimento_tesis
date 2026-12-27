@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/lectura.py
+# QUÉ HACE: Lee el ortomosaico por ventanas para no cargarlo entero en memoria.
+# USA     : nucleo/estructuras.py, nucleo/geo.py
+# LO USAN : autoprueba.py, ejemplo_taray.py, logica_automatico.py, logica_deteccion.py, logica_tramos.py,
+#           ui/imagen_visor.py, scripts/comparar_rendimiento.py, tests/conftest.py, tests/test_ancho.py,
+#           tests/test_caracteristicas.py y 8 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 lectura.py
 ==========
@@ -63,6 +71,7 @@ def _recortar(x0, y0, x1, y1, ancho, alto):
     return x0, y0, x1, y1
 
 
+# ▸ CLASE: Lector sobre una imagen ya en memoria.
 class LectorArray:
     """Lector sobre un arreglo RGB en memoria."""
 
@@ -82,6 +91,7 @@ class LectorArray:
         pass
 
 
+# ▸ CLASE: Respaldo que decodifica el archivo completo, con límite de tamaño.
 class LectorOpenCV:
     """Respaldo sin rasterio: decodifica el archivo completo UNA vez (con tope de tamaño)."""
 
@@ -118,6 +128,7 @@ class LectorOpenCV:
         self._lector = None
 
 
+# ▸ CLASE: Lectura por ventanas con rasterio.
 class LectorRasterio:
     """Lectura real por ventanas de un GeoTIFF (solo se decodifican las teselas que se piden)."""
 
@@ -153,6 +164,7 @@ class LectorRasterio:
             self._ds = None
 
 
+# ▸ CLASE: Lectura por teselas de GeoTIFF sin rasterio.
 class LectorTifffile:
     """GeoTIFF por teselas con `tifffile` (sin rasterio). Solo TIFF en teselas (o en tiras) con píxeles entrelazados.
 
@@ -284,6 +296,7 @@ def _tiff_en_teselas(ruta):
         return False
 
 
+# ▸ FUNCIÓN: Elige el lector adecuado para el archivo. Es la puerta de entrada.
 def abrir(ruta, gsd_cm=None, max_pixeles_opencv=MAX_PIXELES_OPENCV):
     """Abre un ortomosaico con el mejor lector disponible.
 

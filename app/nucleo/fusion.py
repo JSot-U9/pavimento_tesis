@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/fusion.py
+# QUÉ HACE: Une grietas y zonas que quedaron partidas entre dos teselas.
+# USA     : nucleo/eje_via.py, nucleo/estructuras.py, nucleo/grietas.py
+# LO USAN : nucleo/pipeline.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 fusion.py
 =========
@@ -24,6 +30,7 @@ TOL_PX = 12          # holgura (px) para considerar que dos piezas se tocan en e
 FUSIONABLES = TIPOS_GRIETA + ("piel_cocodrilo",)
 
 
+# ▸ FUNCIÓN: Anota por qué borde fue cortada cada pieza.
 def marcar_bordes(d, nucleo, region):
     """Anota en `d.bordes_corte` los bordes internos del núcleo (x0,y0,x1,y1) que la pieza toca.
 
@@ -42,6 +49,8 @@ def marcar_bordes(d, nucleo, region):
         d.bordes_corte.append(("h", y1, +1))
 
 
+# ── FÓRMULA: Intervalo que ocupa una pieza sobre el borde de tesela
+#    [t_mín, t_máx] de los puntos a ≤ TOL_PX de la línea
 def _puntos_en_linea(d, borde):
     """Intervalo [lo, hi] (a lo largo de la línea) de los puntos de la pieza a <= TOL_PX de ella."""
     eje, coord, _ = borde
@@ -57,6 +66,8 @@ def _se_tocan(a, b, borde_a, borde_b):
     ia, ib = _puntos_en_linea(a, borde_a), _puntos_en_linea(b, borde_b)
     if ia is None or ib is None:
         return False
+    # ── FÓRMULA: Solape de dos intervalos con holgura
+    #    a_min − tol ≤ b_max  y  b_min − tol ≤ a_max
     return ia[0] - TOL_PX <= ib[1] and ib[0] - TOL_PX <= ia[1]
 
 
@@ -85,6 +96,8 @@ def _grupos(dets):
     return list(grupos.values())
 
 
+# ── FÓRMULA: Promedio ponderado
+#    x̄ = Σ(x_i · w_i) / Σ w_i
 def _ponderado(piezas, atributo, peso):
     vals = [(getattr(d, atributo), getattr(d, peso)) for d in piezas if getattr(d, atributo) is not None]
     tot = sum(w for _, w in vals)
@@ -103,6 +116,8 @@ def _unir(piezas, p, eje):
     x0, y0 = min(d.x for d in piezas), min(d.y for d in piezas)
     x1, y1 = max(d.x + d.w for d in piezas), max(d.y + d.h for d in piezas)
     m.x, m.y, m.w, m.h = x0, y0, x1 - x0, y1 - y0
+    # ── FÓRMULA: Longitud y área de la pieza unida
+    #    L = Σ L_i ;  A = Σ A_i
     m.longitud_m = round(sum(d.longitud_m for d in piezas), 3)
     m.area_m2 = round(sum(d.area_m2 for d in piezas), 5)
     m.bordes_corte = _bordes_restantes(piezas)
@@ -128,11 +143,15 @@ def _unir_cocodrilo(m, piezas):
 def _unir_grieta(m, piezas, p, eje):
     ancho = _ponderado(piezas, "ancho_mm", "longitud_m")
     m.ancho_mm = None if ancho is None else round(ancho, 1)
+    # ── FÓRMULA: Área de la grieta unida
+    #    A (m²) = L (m) · ancho ponderado (mm) / 1000
     m.area_m2 = round(m.longitud_m * (m.ancho_mm or 0.0) / 1000.0, 5)
     m.contraste_weber = None if (w := _ponderado(piezas, "contraste_weber", "longitud_m")) is None else round(w, 3)
     m.ramificada = any(bool(d.ramificada) for d in piezas)
     m.severidad_prelim = severidad_grieta(m.ancho_mm, p.gsd_m, p)
     pts = np.array([q for d in piezas for q in d.geom], dtype=float)
+    # ── FÓRMULA: Orientación de la grieta unida (PCA)
+    #    v = autovector principal; θ = atan2(vy, vx) mod 180°
     centro = pts.mean(0)
     _, evec = np.linalg.eigh(np.cov((pts - centro).T) + 1e-9 * np.eye(2))
     vx, vy = evec[:, 1]
@@ -150,6 +169,7 @@ def _unir_grieta(m, piezas, p, eje):
     m.metodo_ancho = max(piezas, key=lambda d: d.longitud_m).metodo_ancho
 
 
+# ▸ FUNCIÓN: Junta las piezas y recalcula sus medidas.
 def fusionar(detecciones, p, eje):
     """Devuelve las detecciones con las piezas cortadas por bordes de tesela ya unidas.
 

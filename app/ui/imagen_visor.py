@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/imagen_visor.py
+# QUÉ HACE: Lee el ortomosaico para mostrarlo en pantalla (miniatura y zonas), sin Tk.
+# USA     : nucleo/estructuras.py, nucleo/lectura.py, ui/visor_modelo.py
+# LO USAN : ui/visor.py, tests/test_ui_visor_modelo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 imagen_visor.py
 ===============
@@ -40,6 +46,7 @@ def a_ppm(rgb: np.ndarray) -> bytes:
     return b"P6 %d %d 255\n" % (w, h) + np.ascontiguousarray(rgb).tobytes()
 
 
+# ▸ CLASE: Sirve lecturas parciales del archivo.
 class FuenteImagen:
     """Abre el archivo una vez y sirve lecturas parciales. Úsese desde UN solo hilo."""
 
@@ -105,6 +112,7 @@ class FuenteImagen:
             self._lector = None
 
 
+# ▸ CLASE: Lee en otro hilo para que el visor no se congele.
 class LectorAsincrono:
     """Hilo lector. `pedir_*` no bloquean; `sondear()` devuelve lo ya listo:
          ('abierto', ancho, alto) · ('miniatura', rgb, escala) · ('zona', clave, region, rgb) · ('error', texto)

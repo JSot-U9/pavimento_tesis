@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/autoprueba.py
+# QUÉ HACE: Prueba rápida de que las librerías instaladas funcionan de verdad (no solo que se pueden importar).
+# USA     : nucleo/lectura.py
+# LO USAN : entorno.py, tests/test_entorno.py
+# NOTA    : La usa la comprobación de instalación (entorno.py).
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 autoprueba.py
 =============
@@ -12,6 +19,7 @@ import tempfile
 from typing import List
 
 
+# ▸ FUNCIÓN: Ejercita cada librería con una operación pequeña y devuelve el resultado.
 def ejecutar() -> List[str]:
     fallos: List[str] = []
 

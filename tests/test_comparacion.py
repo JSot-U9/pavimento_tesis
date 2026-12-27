@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_comparacion.py
+# QUÉ HACE: Pruebas automáticas de la comparación entre métodos. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_comparacion.py, logica_comun.py, logica_deteccion.py, logica_importacion.py,
+#           logica_reportes.py, logica_roi.py, logica_tramos.py, logica_validacion.py, modelos.py y 6 más
+# LO USAN : tests/test_ui_f7.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F7 · comparación 'actual' vs 'sun': casos forzados con resultado conocido y recorrido de punta a punta."""
 import pytest
 

@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_dron.py
+# QUÉ HACE: Pruebas automáticas de las fotos de dron, escala y ROI poligonales. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_deteccion.py, logica_roi.py, logica_tramos.py, nucleo/calzada.py,
+#           nucleo/lectura.py, nucleo/metadatos_dron.py, nucleo/parametros.py, nucleo/pipeline.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Fotos de dron reales (DJI Mavic 3E, ~1.7 cm/px): metadatos, escala, máscara de calzada, ROI poligonal.
 
 `tests/datos/dji_recorte.jpg` es un recorte de 1000x1000 px de una foto real (Cusco, vuelo del 27-nov-2026) con su XMP

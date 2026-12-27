@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/tareas.py
+# QUÉ HACE: Procesamiento en segundo plano: un hilo de trabajo, cola de mensajes y cancelación, para que la ventana
+#           no se congele.
+# USA     : logica_deteccion.py, nucleo/estructuras.py
+# LO USAN : ui/presentadores/p_analisis.py, ui/presentadores/p_calibracion.py, ui/presentadores/p_comparacion.py,
+#           ui/presentadores/p_reportes.py, tests/test_tareas.py, tests/test_ui_f5.py, tests/test_ui_f6.py,
+#           tests/test_ui_f7.py, tests/test_ui_humo.py, tests/test_ui_presentadores.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 tareas.py
 =========
@@ -50,16 +59,19 @@ class Calculo:
     funcion: Callable[[Any, Callable], Any]
 
 
+# ▸ FUNCIÓN: Ejecutor para cálculos generales (calibración, estadística, reportes).
 def ejecutar_calculo(calculo, cancelar, progreso):
     """Ejecutor para `GestorTareas(ejecutar=ejecutar_calculo)`: llama a la función del `Calculo`."""
     return calculo.funcion(cancelar, progreso)
 
 
+# ▸ FUNCIÓN: Crea un gestor preparado para esos cálculos.
 def gestor_de_calculos() -> "GestorTareas":
     """Gestor (hilo + cola + cancelación) para `Calculo`s, con los mismos mensajes que el de análisis."""
     return GestorTareas(ejecutar=ejecutar_calculo)
 
 
+# ▸ CLASE: Administra el hilo: iniciar, cancelar y sondear mensajes.
 class GestorTareas:
     """Hilo de trabajo + cola. `ejecutar` es inyectable para las pruebas (por defecto, el núcleo real)."""
 

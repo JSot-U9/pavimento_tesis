@@ -1,3 +1,13 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/pipeline.py
+# QUÉ HACE: Orquestador del análisis: recorre la imagen por teselas, llama al método elegido y une los resultados.
+# USA     : nucleo/baches.py, nucleo/calidad.py, nucleo/calzada.py, nucleo/cocodrilo.py, nucleo/eje_via.py,
+#           nucleo/estructuras.py, nucleo/fusion.py, nucleo/grietas.py, nucleo/parametros.py, nucleo/preprocesado.py
+#           y 1 más
+# LO USAN : logica_comparacion.py, logica_deteccion.py, nucleo/sun.py, ui/presentadores/p_analisis.py,
+#           ui/presentadores/p_comparacion.py, scripts/comparar_rendimiento.py, tests/memoria_via_larga.py,
+#           tests/test_ancho.py, tests/test_comparacion.py, tests/test_deteccion.py y 4 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 pipeline.py
 ===========
@@ -46,6 +56,7 @@ from app.nucleo.preprocesado import preprocesar
 MAX_TESELAS_REFERENCIA = 16        # teselas que se leen para estimar la luminancia del asfalto
 
 
+# ▸ FUNCIÓN: Cadena del método 'actual': preprocesar, grietas, cocodrilo y baches.
 def _metodo_actual(rgb, valido, p, eje, origen, nucleo=None):
     gris = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     gris_norm = preprocesar(gris, valido, p)
@@ -71,6 +82,7 @@ def tipos_del_metodo(nombre):
     return tuple(TIPOS_METODO.get(nombre, TIPOS))
 
 
+# ▸ FUNCIÓN: Permite agregar otros métodos (lo usa sun.py).
 def registrar_metodo(nombre, funcion, preparacion=None, tipos=None):
     """Permite que otros módulos (sun.py) agreguen un método de detección seleccionable.
     `preparacion` (opcional): ver la descripción del módulo. `tipos` (opcional): tipos que detecta."""
@@ -83,6 +95,7 @@ def registrar_metodo(nombre, funcion, preparacion=None, tipos=None):
         PREPARACIONES.pop(nombre, None)
 
 
+# ▸ FUNCIÓN: Detecta en una ventana ya cargada.
 def analizar_ventana(rgb, valido, p: Params, eje: EjeVia, origen=(0, 0), metodo="actual", nucleo=None,
                      contexto=None):
     """Detecta en UNA ventana ya cargada. `origen` = esquina (x, y) de la ventana en el ortomosaico;
@@ -105,6 +118,7 @@ def _recortar_region(region, lector):
     return x0, y0, x1, y1
 
 
+# ▸ FUNCIÓN: Función principal: analiza una región completa.
 def analizar_region(lector, region, p: Params, eje: EjeVia = None, margen_m=1.0, tesela_px=1600,
                     metodo="actual", mascara_via=None, cancelar=None, progreso=None):
     """Analiza `region` = (x0, y0, x1, y1) en píxeles del ortomosaico y devuelve un ResultadoAnalisis.
@@ -115,6 +129,8 @@ def analizar_region(lector, region, p: Params, eje: EjeVia = None, margen_m=1.0,
         raise ValueError(f"Método de detección desconocido o aún no disponible: '{metodo}'. "
                          f"Disponibles: {', '.join(sorted(METODOS))}")
     p.validar()
+    # ── FÓRMULA: Margen de contexto de cada tesela (px)
+    #    margen = ⌈margen_m / gsd_m⌉ ; tesela mínima = máx(512, 2·margen)
     margen = int(math.ceil(margen_m / p.gsd_m))
     minimo = max(512, 2 * margen)
     if tesela_px < minimo:
@@ -122,6 +138,8 @@ def analizar_region(lector, region, p: Params, eje: EjeVia = None, margen_m=1.0,
                          f"(el doble del margen de contexto de {margen_m} m)")
     rx0, ry0, rx1, ry1 = _recortar_region(region, lector)
     advertencias = []
+    # ── FÓRMULA: Discrepancia de escala
+    #    |gsd_archivo − gsd_params| / gsd_params > 2 % ⇒ advertencia
     if lector.gsd_cm and abs(lector.gsd_cm - p.gsd_cm) / p.gsd_cm > 0.02:
         advertencias.append(f"el ortomosaico indica {lector.gsd_cm:.3f} cm/px pero Params.gsd_cm = {p.gsd_cm}; "
                             f"se usa Params.gsd_cm")
@@ -219,9 +237,12 @@ def analizar_region(lector, region, p: Params, eje: EjeVia = None, margen_m=1.0,
                              metodo=metodo, advertencias=advertencias)
 
 
+# ▸ FUNCIÓN: Añade progresiva, lado de vía y área en píxeles.
 def _completar_posicion(detecciones, eje, p):
     """Asigna progresiva (m), lado de la vía y área en píxeles a cada detección."""
     for d in detecciones:
+        # ── FÓRMULA: Área en píxeles
+        #    A (px) = A (m²) / gsd²
         d.area_px = int(round(d.area_m2 / p.gsd_m ** 2))
         d.progresiva_m = round(eje.progresiva_m(d.cx, d.cy), 2)
         d.lado_via = eje.lado_via(d.cx, d.cy)

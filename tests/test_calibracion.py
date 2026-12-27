@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_calibracion.py
+# QUÉ HACE: Pruebas automáticas de la calibración de parámetros. Se ejecutan con pytest.
+# USA     : logica_calibracion.py, logica_comun.py, logica_configuracion.py, logica_deteccion.py,
+#           logica_importacion.py, logica_roi.py, logica_tramos.py, nucleo/estructuras.py, nucleo/parametros.py,
+#           tests/test_importacion.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F5 · calibración: búsqueda por coordenadas, nunca toca ROI de prueba, guarda solo con confirmación."""
 import threading
 

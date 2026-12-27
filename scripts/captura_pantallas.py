@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : scripts/captura_pantallas.py
+# QUÉ HACE: Recorre la interfaz con datos sintéticos y guarda capturas de pantalla.
+# USA     : basedatos.py, logica_configuracion.py, logica_deteccion.py, logica_fichas.py, logica_roi.py,
+#           nucleo/parametros.py, ui/dialogo_reporte.py, ui/presentadores/p_roi.py, ui/ventana_principal.py,
+#           tests/humo_ui.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Recorre la interfaz con datos sintéticos y guarda capturas en `capturas/`.
 Uso (sin pantalla):  xvfb-run -a -s "-screen 0 1440x900x24" python scripts/captura_pantallas.py [carpeta]
@@ -12,6 +19,7 @@ sys.path.insert(0, RAIZ)
 from tests import humo_ui as h                                   # noqa: E402
 
 
+# ▸ FUNCIÓN: Ejecuta el recorrido completo.
 def main(salida):
     os.makedirs(salida, exist_ok=True)
     tmp = tempfile.mkdtemp()
@@ -82,6 +90,7 @@ def main(salida):
     return out
 
 
+# ▸ FUNCIÓN: Capturas de validación y estadística.
 def _fase5(v, a, out, salida):
     """F5: validación, referencias, calibración y estadística con datos sintéticos (ejecuciones reales del motor)."""
     from tkinter import messagebox
@@ -149,6 +158,7 @@ def _fase5(v, a, out, salida):
     cap("15_estadistica_tablas.png")
 
 
+# ▸ FUNCIÓN: Capturas de la pestaña Reportes.
 def _fase6(v, out, salida, tmp):
     """F6: pestaña Reportes (vista previa, generación de PDF/XLSX/CSV, exportación a QGIS, respaldo) y el PDF generado."""
     import subprocess

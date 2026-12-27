@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/widgets.py
+# QUÉ HACE: Componentes visuales reutilizables, sin lógica de negocio.
+# USA     : ui/estilos.py, ui/presentadores/formularios.py
+# LO USAN : ui/dialogo_parametros.py, ui/dialogo_reporte.py, ui/panel_roi.py, ui/panel_tutorial.py, ui/visor.py,
+#           ui/vista_analisis.py, ui/vista_comparacion.py, ui/vista_estadistica.py, ui/vista_fichas.py,
+#           ui/vista_reportes.py y 2 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 widgets.py
 ==========
@@ -29,6 +37,7 @@ def _rueda(evento):
     return -1 if evento.delta > 0 else 1
 
 
+# ▸ CLASE: Contenedor con barra de desplazamiento.
 class FrameDesplazable(ttk.Frame):
     """Contenedor con desplazamiento vertical. Poner los hijos en `.interior`."""
 
@@ -76,6 +85,7 @@ class FrameDesplazable(ttk.Frame):
         super().destroy()
 
 
+# ▸ CLASE: Tabla ordenable.
 class TablaTreeview(ttk.Frame):
     """Treeview con barras de desplazamiento. `columnas` = [(id, encabezado, ancho)]; las filas son
     (iid, valores). Clic en el encabezado ordena (numérico si todos los valores lo son)."""
@@ -171,6 +181,7 @@ class TablaTreeview(ttk.Frame):
         self._orden = (col, invertir)
 
 
+# ▸ CLASE: Aviso o error destacado.
 class Banner(ttk.Label):
     """Caja de aviso (ámbar) o error (rojo) que ocupa su fila solo cuando tiene texto."""
 
@@ -200,6 +211,7 @@ class Banner(ttk.Label):
         self.configure(wraplength=max(120, ancho))
 
 
+# ▸ CLASE: Genera formularios a partir de la definición de campos.
 class FormularioEsquema(ttk.Frame):
     """Formulario generado desde un esquema (lista de dicts de `logica_*.esquema_*`).
 

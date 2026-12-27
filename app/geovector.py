@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/geovector.py
+# QUÉ HACE: Lee capas vectoriales de QGIS (GeoJSON y GeoPackage) sin librerías externas.
+# USA     : crs.py
+# LO USAN : logica_exportacion.py, logica_importacion.py, tests/test_crs_geo.py, tests/test_exportacion.py,
+#           tests/test_importacion.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 geovector.py
 ============
@@ -127,6 +134,7 @@ def _geom_geojson(g):
     return {"tipo": tipo, "coords": rec(g["coordinates"])}
 
 
+# ▸ FUNCIÓN: Lee un archivo GeoJSON.
 def leer_geojson(ruta):
     try:
         with open(ruta, "r", encoding="utf-8-sig") as f:
@@ -178,6 +186,7 @@ def listar_capas_gpkg(ruta):
         con.close()
 
 
+# ▸ FUNCIÓN: Lee una capa de un GeoPackage.
 def leer_gpkg(ruta, capa=None):
     con = _abrir_gpkg(ruta)
     try:
@@ -215,6 +224,7 @@ def leer_gpkg(ruta, capa=None):
         con.close()
 
 
+# ▸ FUNCIÓN: Punto de entrada: elige el lector según la extensión.
 def leer_capa(ruta, capa=None):
     ext = os.path.splitext(ruta)[1].lower()
     if ext in (".geojson", ".json"):
@@ -231,6 +241,7 @@ def _mapear(coords, f):
     return [_mapear(c, f) for c in coords]
 
 
+# ▸ FUNCIÓN: Reproyecta una geometría apoyándose en crs.py.
 def transformar_geom(geom, epsg_origen, epsg_destino):
     """Reproyecta una geometría (solo 4326 <-> UTM WGS84; ver crs.py)."""
     if geom is None or epsg_origen == epsg_destino:
@@ -275,6 +286,8 @@ def puntos(geom):
     return []
 
 
+# ── FÓRMULA: Área de un polígono (fórmula del zapatero)
+#    A = |Σ(x_i·y_{i+1} − x_{i+1}·y_i)| / 2
 def area_anillo(anillo):
     """Área por la fórmula del zapatero (valor absoluto)."""
     a = 0.0

@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_fichas.py
+# QUÉ HACE: Pestaña Fichas de campo.
+# USA     : ui/dialogo_reporte.py, ui/presentadores/formularios.py, ui/presentadores/p_fichas.py, ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_fichas.py
 ===============
@@ -17,6 +23,7 @@ OPC_IMPORT = [("si_existe", "Si ya existe", "opcion", ("error", "omitir", "actua
 TIPOS_CSV = [("CSV", "*.csv *.txt"), ("Todos", "*.*")]
 
 
+# ▸ CLASE: Tabla y formulario genérico para cualquier ficha.
 class PanelFicha(ttk.Frame):
     """Tabla + formulario de una ficha genérica."""
 
@@ -140,6 +147,7 @@ class PanelFicha(ttk.Frame):
             lambda m: messagebox.showerror("Importación", m, parent=self))
 
 
+# ▸ CLASE: Patologías de la inspección elegida.
 class PanelPatologias(ttk.Frame):
     """Patologías (Ficha 2) de la inspección elegida, con geometría (Ficha 4) y severidad (Ficha 3)."""
 
@@ -258,6 +266,7 @@ class PanelPatologias(ttk.Frame):
         self.recargar()
 
 
+# ▸ CLASE: Reúne todos los paneles.
 class VistaFichas(ttk.Frame):
     def __init__(self, master, ctx):
         super().__init__(master, padding=4)

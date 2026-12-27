@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_reportes.py
+# QUÉ HACE: Pruebas automáticas de los reportes PDF, XLSX y CSV. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_configuracion.py, logica_estadistica.py, logica_fichas.py, logica_reportes.py,
+#           logica_tramos.py, logica_validacion.py, nucleo/estructuras.py, reportes_tablas.py,
+#           tests/test_validacion.py
+# LO USAN : tests/test_ui_f6.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F6 · reportes: PDF (texto extraíble), XLSX (openpyxl), CSV; FP excluidos del conteo pero registrados; conclusiones solo con cifras."""
 import csv
 import os

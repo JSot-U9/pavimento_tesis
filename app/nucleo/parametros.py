@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/parametros.py
+# QUÉ HACE: Todos los parámetros del detector, versionados y con huella para reproducir resultados.
+# LO USAN : logica_calibracion.py, logica_comparacion.py, logica_configuracion.py, logica_deteccion.py,
+#           nucleo/pipeline.py, ui/presentadores/p_analisis.py, scripts/captura_pantallas.py,
+#           scripts/comparar_rendimiento.py, tests/conftest.py, tests/memoria_via_larga.py y 16 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 parametros.py
 =============
@@ -28,6 +35,7 @@ VERSION_PARAMS = 3
 VERSIONES_SOPORTADAS = (1, 2, 3)
 
 
+# ▸ CLASE: Conjunto de umbrales y tamaños; se valida y se guarda con cada ejecución.
 @dataclass
 class Params:
     version: int = VERSION_PARAMS
@@ -240,6 +248,7 @@ def _comprobar_nombres(datos):
                          f"Disponibles: {', '.join(sorted(validos))}")
 
 
+# ▸ FUNCIÓN: Cambia parámetros a partir de textos 'clave=valor'.
 def aplicar_texto(p, items):
     """Aplica una lista de 'clave=valor' (por ejemplo desde un cuadro de texto) y devuelve un Params nuevo."""
     tipos = {f.name: f.type for f in fields(Params)}

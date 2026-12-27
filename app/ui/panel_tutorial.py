@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/panel_tutorial.py
+# QUÉ HACE: Panel lateral del tutorial: muestra el paso actual y el avance.
+# USA     : ui/estilos.py, ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 panel_tutorial.py
 =================
@@ -16,6 +22,7 @@ SONDEO_MS = 900
 ANCHO = 370
 
 
+# ▸ CLASE: Solo dibuja; las decisiones están en presentadores/p_tutorial.py.
 class PanelTutorial(ttk.Frame):
     def __init__(self, master, pres, al_cambiar_paso: Callable, al_hacer: Callable, al_salir: Callable,
                  al_reiniciar: Callable, esta_ocupado: Callable[[], bool] = lambda: False):

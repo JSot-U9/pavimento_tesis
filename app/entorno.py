@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/entorno.py
+# QUÉ HACE: Comprueba e instala las librerías que necesita el programa. Usa solo la biblioteca estándar para poder
+#           ejecutarse aunque falte todo lo demás.
+# USA     : autoprueba.py
+# LO USAN : entorno_gui.py, ui/dependencias.py, main.py, tests/test_entorno.py, tests/test_ui_entorno.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 entorno.py
 ==========
@@ -50,6 +57,7 @@ DEPENDENCIAS: Tuple[Dependencia, ...] = (
     Dependencia("openpyxl", "openpyxl", "reportes Excel"),
     Dependencia("tifffile", "tifffile", "lectura de ortomosaicos GeoTIFF grandes"),
     Dependencia("imagecodecs", "imagecodecs", "descompresión (LZW, JPEG…) de los GeoTIFF"),
+    Dependencia("py7zr", "py7zr", "descomprimir el ortomosaico del tutorial (.7z)"),
     Dependencia("rasterio", "rasterio", "lectura GeoTIFF por ventanas y georreferenciación (opcional: sin él se usa "
                                          "tifffile)", obligatoria=False),
 )
@@ -124,10 +132,12 @@ def _estado_de(dep: Dependencia, importar: bool = False) -> DependenciaEstado:
     return DependenciaEstado(dep, True, v)
 
 
+# ▸ FUNCIÓN: Informa qué dependencias están instaladas y en qué versión.
 def estado(solo_obligatorias: bool = False, importar: bool = False) -> List[DependenciaEstado]:
     return [_estado_de(d, importar) for d in DEPENDENCIAS if d.obligatoria or not solo_obligatorias]
 
 
+# ▸ FUNCIÓN: Lista las dependencias que faltan o no sirven.
 def faltantes(solo_obligatorias: bool = True, importar: bool = False) -> List[Dependencia]:
     return [e.dep for e in estado(solo_obligatorias, importar) if not e.ok]
 
@@ -183,6 +193,7 @@ def explicar_fallo_pip(texto: str) -> str:
     return "pip no pudo completar la instalación. Los detalles están arriba."
 
 
+# ▸ FUNCIÓN: Ejecuta pip install en el Python actual.
 def instalar(paquetes: Sequence[str], salida: Callable[[str], None] = print) -> Tuple[bool, str]:
     """`pip install` en el Python actual. Devuelve (éxito, texto). No lanza excepciones."""
     paquetes = list(paquetes)
@@ -208,6 +219,7 @@ def instalar(paquetes: Sequence[str], salida: Callable[[str], None] = print) -> 
     return False, explicar_fallo_pip(texto) + "\n\nComando manual: " + comando_manual(paquetes)
 
 
+# ▸ FUNCIÓN: Lanza una copia nueva del programa tras instalar.
 def reiniciar(argumentos: Optional[Sequence[str]] = None) -> None:
     """Lanza una copia nueva del programa y devuelve (el que llama debe cerrar la ventana actual)."""
     argv = list(argumentos) if argumentos is not None else list(sys.argv)
@@ -234,6 +246,7 @@ def informe(importar: bool = False) -> str:
     return "\n".join(filas)
 
 
+# ▸ FUNCIÓN: Atiende `python main.py --comprobar`.
 def comprobar_consola(archivo: Optional[str] = None) -> int:
     """Para `python main.py --comprobar [ARCHIVO]`: 0 si todo lo obligatorio está y funciona, 1 si no.
     Con ARCHIVO escribe también el informe ahí (el .exe de Windows no tiene consola)."""

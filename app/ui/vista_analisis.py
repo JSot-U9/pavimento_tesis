@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_analisis.py
+# QUÉ HACE: Pestaña Análisis: visor, panel de ROI, ejecución del detector y resultados.
+# USA     : nucleo/estructuras.py, ui/dialogo_parametros.py, ui/estilos.py, ui/panel_roi.py,
+#           ui/presentadores/p_analisis.py, ui/presentadores/p_roi.py, ui/presentadores/p_tramos.py, ui/visor.py,
+#           ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_analisis.py
 =================
@@ -23,6 +31,7 @@ from app.ui.widgets import Banner, FrameDesplazable, TablaTreeview
 SONDEO_MS = 100
 
 
+# ▸ CLASE: Pantalla principal de trabajo.
 class VistaAnalisis(ttk.Frame):
     def __init__(self, master, ctx, gestor=None):
         super().__init__(master, padding=4)
@@ -302,6 +311,7 @@ class VistaAnalisis(ttk.Frame):
         self.cb_rol.set(rol)
         self.analizar()
 
+    # ▸ FUNCIÓN: Inicia el análisis en segundo plano.
     def analizar(self):
         self.msg.ocultar()
         a, kw = self._argumentos()
@@ -319,6 +329,7 @@ class VistaAnalisis(ttk.Frame):
         self.lbl_prog.configure(text="Iniciando…")
         self._programar()
 
+    # ▸ FUNCIÓN: Pide detener el análisis.
     def cancelar(self):
         self.pres.cancelar()
         self.btn_cancelar.state(["disabled"])

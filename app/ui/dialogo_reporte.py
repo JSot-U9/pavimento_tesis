@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/dialogo_reporte.py
+# QUÉ HACE: Ventanas modales de informes: importación y vista previa de reportes.
+# USA     : ui/estilos.py, ui/widgets.py
+# LO USAN : ui/dialogo_parametros.py, ui/dialogo_tutorial.py, ui/panel_roi.py, ui/vista_estadistica.py,
+#           ui/vista_fichas.py, ui/vista_reportes.py, ui/vista_tramos.py, scripts/captura_pantallas.py,
+#           scripts/captura_tutorial_real.py, tests/test_ui_f6.py y 1 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 dialogo_reporte.py
 ==================
@@ -87,6 +95,7 @@ class DialogoTexto(_Modal):
         ttk.Button(marco, text="Cerrar", command=self.destroy).pack(anchor="e", pady=(8, 0))
 
 
+# ▸ CLASE: Pide archivo y opciones de importación.
 class DialogoImportar(_Modal):
     """opciones = [(nombre, etiqueta, tipo 'opcion'|'bool'|'texto', valores, defecto)]."""
 
@@ -131,6 +140,7 @@ class DialogoImportar(_Modal):
             self.destroy()
 
 
+# ▸ FUNCIÓN: Pide datos, simula, muestra el informe y confirma.
 def flujo_importacion(master, titulo, tipos_archivo, opciones, ejecutar: Callable[[str, dict, bool], object],
                       alerta: Callable[[str], None]) -> Optional[object]:
     """1) pide archivo/opciones; 2) ejecuta con simular=True y muestra el informe; 3) si el usuario confirma,
@@ -155,6 +165,7 @@ def flujo_importacion(master, titulo, tipos_archivo, opciones, ejecutar: Callabl
 
 
 # ===================================================================================== F6: reportes
+# ▸ CLASE: Muestra qué contendrá el reporte.
 class DialogoVistaPrevia(_Modal):
     """Qué contendrá el reporte (selección de ejecuciones, validación, fichas), las conclusiones que se van a emitir
     (solo cifras calculadas) y las advertencias. «Generar» devuelve True."""
@@ -184,6 +195,7 @@ class DialogoVistaPrevia(_Modal):
         self.destroy()
 
 
+# ▸ FUNCIÓN: Abre un archivo o carpeta con el programa del sistema.
 def abrir_en_sistema(ruta):
     """Abre un archivo o carpeta con el programa predeterminado (Windows, macOS, Linux). False si no se pudo."""
     import os

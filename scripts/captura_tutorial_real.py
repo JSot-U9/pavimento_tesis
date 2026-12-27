@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : scripts/captura_tutorial_real.py
+# QUÉ HACE: Genera las capturas anotadas del tutorial de un solo archivo.
+# USA     : basedatos.py, ui/dialogo_reporte.py, ui/ventana_principal.py, tests/humo_ui.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Capturas anotadas para el tutorial del flujo de UN SOLO ARCHIVO (.jpg / .tif).
 
@@ -22,6 +27,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageGrab  # noqa: E402
 from tests import humo_ui as h  # noqa: E402
 
 
+# ▸ FUNCIÓN: Localiza un control de la ventana por su texto.
 def buscar(raiz, texto=None, clase=None):
     """Primer widget (recursivo) cuyo `text` contiene `texto` o que es de la clase dada."""
     for w in raiz.winfo_children():
@@ -44,6 +50,7 @@ def caja(ventana, w, margen=3):
     return (x, y, x + w.winfo_width() + 2 * margen, y + w.winfo_height() + 2 * margen)
 
 
+# ▸ FUNCIÓN: Marca y rotula zonas sobre una captura.
 def anotar(ruta, cajas):
     im = Image.open(ruta).convert("RGB")
     d = ImageDraw.Draw(im)
@@ -59,6 +66,7 @@ def anotar(ruta, cajas):
     im.save(ruta)
 
 
+# ▸ FUNCIÓN: Ejecuta el recorrido.
 def main(salida, tif, foto=None):
     os.makedirs(salida, exist_ok=True)
     tmp = tempfile.mkdtemp()

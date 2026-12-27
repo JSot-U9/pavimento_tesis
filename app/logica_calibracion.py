@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_calibracion.py
+# QUÉ HACE: Ajusta los umbrales provisionales del detector usando solo las ROI de calibración.
+# USA     : logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_estadistica.py, logica_roi.py,
+#           logica_validacion.py, nucleo/estructuras.py, nucleo/parametros.py
+# LO USAN : ui/presentadores/p_calibracion.py, tests/test_calibracion.py, tests/test_ui_f5.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_calibracion.py
 =====================
@@ -63,6 +70,8 @@ def parametros_calibrables():
             for n in Params.provisionales() if n in LIMITES]
 
 
+# ── FÓRMULA: Valores candidatos de un parámetro
+#    v = acotar(actual · factor, mínimo, máximo)
 def candidatos(nombre, actual, factores=FACTORES):
     """Valores a probar para un parámetro: actual × factor, dentro de LIMITES, sin repetir (el actual primero)."""
     lo, hi = LIMITES[nombre]
@@ -77,6 +86,8 @@ def candidatos(nombre, actual, factores=FACTORES):
     return out
 
 
+# ── FÓRMULA: Función objetivo de la calibración
+#    F1 o kappa calculado con (VP, FP, FN, VN); −1 si no está definido
 def puntaje(conteos, objetivo):
     """Puntaje del objetivo a partir de (vp, fp, fn, vn) agrupados. No definido → −1."""
     vp, fp, fn, vn = (int(v) for v in conteos)
@@ -85,6 +96,9 @@ def puntaje(conteos, objetivo):
 
 
 # ===================================================================================== búsqueda (pura)
+# ▸ FUNCIÓN: Algoritmo que prueba parámetros uno por uno.
+# ── FÓRMULA: Búsqueda por coordenadas
+#    se varía un parámetro a la vez y se conserva el cambio si el puntaje sube más de 1e−9
 def busqueda_coordenada(evaluar, base, parametros, objetivo="f1", max_pasadas=2, max_evaluaciones=200,
                         cancelar=None, progreso=None, factores=FACTORES):
     """Búsqueda por coordenadas. `evaluar(params) -> (vp, fp, fn, vn)`. Devuelve dict con params, puntajes e historial."""
@@ -169,6 +183,7 @@ def _evaluador(plan, cancelar):
     return evaluar
 
 
+# ▸ FUNCIÓN: Valida las entradas y lee la base de datos (hilo principal).
 def preparar_calibracion(tramo, parametros=None, objetivo=None, max_pasadas=2, max_evaluaciones=200,
                          umbral_solape=None, tolerancia_m=None, solapes="bloquear", factores=FACTORES,
                          params_base=None):
@@ -201,6 +216,7 @@ def preparar_calibracion(tramo, parametros=None, objetivo=None, max_pasadas=2, m
         tol_m=float(cfg.obtener("tolerancia_ref_m") if tolerancia_m is None else tolerancia_m), advertencias=adv)
 
 
+# ▸ FUNCIÓN: Corre la búsqueda sin tocar la base (apta para el hilo de trabajo).
 def ejecutar_calibracion(plan, cancelar=None, progreso=None):
     """Corre la búsqueda (SIN BD: apta para el hilo de trabajo). `cancelar` = threading.Event (lanza
     AnalisisCancelado); `progreso(fracción, texto)`. NO guarda nada."""
@@ -238,6 +254,7 @@ def _resumen(c, puntaje_):
             "kappa": kappa_de_conteos(*c)["kappa"], "exactitud": m["exactitud"]["valor"]}
 
 
+# ▸ FUNCIÓN: Guarda los parámetros calibrados como base.
 def aplicar_calibracion(resultado, confirmar=False):
     """Guarda los Params calibrados como base (`calibrado=True`) SOLO si `confirmar` es True. Un análisis posterior
     con exactamente estos Params deja de marcarse PROVISIONAL."""

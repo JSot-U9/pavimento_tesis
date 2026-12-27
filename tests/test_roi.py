@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_roi.py
+# QUÉ HACE: Pruebas automáticas de las regiones de interés. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_roi.py, logica_tramos.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import pytest
 
 from app import logica_roi as lr

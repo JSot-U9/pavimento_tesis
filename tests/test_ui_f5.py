@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_f5.py
+# QUÉ HACE: Pruebas automáticas de las pantallas de validación y estadística. Se ejecutan con pytest.
+# USA     : basedatos.py, graficos.py, logica_calibracion.py, logica_configuracion.py, logica_deteccion.py,
+#           logica_importacion.py, logica_roi.py, logica_tramos.py, logica_validacion.py, nucleo/parametros.py y 10
+#           más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F5 · UI: gráficos (Figure), presentadores sin Tk y recorrido de humo con Tk real (omitido sin pantalla)."""
 import pytest
 

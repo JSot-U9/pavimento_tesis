@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/metadatos_dron.py
+# QUÉ HACE: Lee los datos de vuelo de fotos DJI y estima la escala (cm/px).
+# LO USAN : logica_tramos.py, ui/presentadores/p_tramos.py, tests/test_dron.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 metadatos_dron.py
 =================
@@ -41,11 +46,15 @@ class MetadatosDron:
     gps_rtk: bool = False
     fuente_gps: str = ""                            # 'RTK', 'GPS'... tal como la declara el archivo
 
+    # ── FÓRMULA: Cámara cenital
+    #    |cabeceo + 90°| ≤ 10°
     @property
     def es_cenital(self):
         """Cámara apuntando al suelo (±10°): requisito de un ortomosaico o una foto nadir."""
         return self.cabeceo_camara_deg is not None and abs(self.cabeceo_camara_deg + 90.0) <= 10.0
 
+    # ── FÓRMULA: GSD estimado de una foto de dron
+    #    GSD (cm/px) = 100 · altura_relativa (m) / focal (px)
     @property
     def gsd_estimado_cm(self):
         """cm/px = altura relativa / focal en px (None si falta algún dato). ESTIMACIÓN: ver el docstring del módulo."""
@@ -66,6 +75,7 @@ def _numero(x):
         return None
 
 
+# ▸ FUNCIÓN: Extrae los metadatos XMP del JPG.
 def leer_metadatos(ruta) -> Optional[MetadatosDron]:
     """Metadatos DJI del XMP de un JPG, o None si el archivo no es un JPG o no trae datos de dron (p. ej. un GeoTIFF)."""
     if not str(ruta).lower().endswith(EXTENSIONES_FOTO) or not os.path.isfile(ruta):
@@ -93,6 +103,8 @@ def leer_metadatos(ruta) -> Optional[MetadatosDron]:
         focal_px=_numero(v.get("CalibratedFocalLength")), gps_rtk=gps.upper() == "RTK", fuente_gps=gps)
 
 
+# ── FÓRMULA: GSD a partir de una distancia conocida
+#    GSD (cm/px) = 100 · distancia (m) / distancia (px)
 def gsd_desde_referencia(distancia_px, distancia_m):
     """Escala (cm/px) a partir de una distancia conocida medida en la imagen (largo de un auto, ancho de carril,
     separación entre marcas...). Es la forma más confiable de fijar la escala de una foto suelta."""
@@ -102,6 +114,7 @@ def gsd_desde_referencia(distancia_px, distancia_m):
     return round(100.0 * d_m / d_px, 4)
 
 
+# ▸ FUNCIÓN: Explica al usuario de dónde sale la escala estimada.
 def texto_estimacion(m: MetadatosDron) -> str:
     """Mensaje para el usuario sobre de dónde sale el GSD y por qué hay que confirmarlo."""
     g = m.gsd_estimado_cm

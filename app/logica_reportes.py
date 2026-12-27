@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_reportes.py
+# QUÉ HACE: Genera los reportes del tramo (PDF, XLSX, CSV) a partir de un único diccionario de datos.
+# USA     : logica_comparacion.py, logica_comun.py, logica_configuracion.py, logica_deteccion.py,
+#           logica_estadistica.py, logica_fichas.py, logica_roi.py, logica_tramos.py, logica_validacion.py,
+#           nucleo/estructuras.py y 3 más
+# LO USAN : logica_exportacion.py, ui/presentadores/p_reportes.py, tests/test_comparacion.py,
+#           tests/test_reportes.py, tests/test_respaldo.py, tests/test_ui_f6.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_reportes.py
 ==================
@@ -80,6 +89,7 @@ def _texto_error(e):
 
 
 # ===================================================================================== selección de ejecuciones
+# ▸ FUNCIÓN: Decide qué ejecuciones entran al reporte.
 def seleccionar_ejecuciones(tramo, ejecucion_ids=None, metodo="actual", rol="prueba"):
     """{'ids', 'origen': 'indicadas'|'validadas'|'ultimas', 'advertencias'}. Ver la regla en el docstring del módulo."""
     adv = []
@@ -179,16 +189,21 @@ def _fichas(tramo_codigo, rois_por_id):
     return {"inspecciones": list(insp.values()), "patologias": pats}
 
 
+# ── FÓRMULA: Precisión media de los puntos de control
+#    media = Σ precisión / n
 def _resumen_gcp(gcps):
     precs = [g["precision_m"] for g in gcps if g["precision_m"] is not None]
     return {"n": len(gcps), "usados": sum(1 for g in gcps if g["usado_ortomosaico"]),
             "precision_media_m": (sum(precs) / len(precs)) if precs else None}
 
 
+# ── FÓRMULA: Longitud del eje (px)
+#    L = Σ √(Δx² + Δy²)
 def _longitud_eje(vertices):
     return sum(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in zip(vertices, vertices[1:]))
 
 
+# ▸ FUNCIÓN: Lee la base y arma el diccionario de datos (único paso que consulta la base).
 def recopilar(tramo, ejecucion_ids=None, metodo="actual", rol="prueba", excluir_fp=True, con_comparacion=True,
               titulo=None, autor=None, institucion=None, con_metodos=True):
     """Lee la BD y devuelve `datos` (ver el módulo). Lanza ErrorValidacion si el tramo no tiene ejecuciones."""
@@ -294,6 +309,7 @@ def _advertencias_datos(d):
 
 
 # ===================================================================================== conclusiones (solo cifras)
+# ▸ FUNCIÓN: Frases basadas solo en cifras calculadas.
 def conclusiones(d):
     """Frases construidas SOLO con cifras calculadas. Sin validación no se emite ninguna conclusión de desempeño."""
     out = []
@@ -435,6 +451,7 @@ def archivos_destino(datos, carpeta, formatos):
     return out
 
 
+# ▸ FUNCIÓN: Escribe los archivos pedidos; puede ir en el hilo de trabajo.
 def escribir_reportes(datos, carpeta, formatos=("pdf", "xlsx", "csv"), separador_csv=",", decimal_csv=".",
                       cancelar=None, progreso=None):
     """Escribe los archivos pedidos desde `datos` (sin BD; apto para hilo de trabajo).
@@ -480,6 +497,7 @@ def escribir_reportes(datos, carpeta, formatos=("pdf", "xlsx", "csv"), separador
             "provisional": datos["meta"]["provisional"]}
 
 
+# ▸ FUNCIÓN: Recopila y escribe de una sola vez.
 def generar(tramo, carpeta, formatos=("pdf", "xlsx", "csv"), ejecucion_ids=None, metodo="actual", rol="prueba",
             excluir_fp=True, separador_csv=",", decimal_csv=".", **opciones):
     """Recopila y escribe (síncrono). `opciones`: titulo, autor, institucion, con_comparacion."""

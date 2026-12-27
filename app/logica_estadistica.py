@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_estadistica.py
+# QUÉ HACE: Estadística de la validación: funciones puras (proporciones, kappa, errores, McNemar) y consultas sobre
+#           la base de datos.
+# USA     : basedatos.py, logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_fichas.py,
+#           logica_roi.py, logica_tramos.py, logica_validacion.py, modelos.py, nucleo/estructuras.py
+# LO USAN : logica_calibracion.py, logica_comparacion.py, logica_reportes.py, ui/presentadores/p_estadistica.py,
+#           tests/test_estadistica.py, tests/test_reportes.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_estadistica.py
 =====================
@@ -42,11 +51,17 @@ def _f(x):
     return None if x is None else float(x)
 
 
+# ── FÓRMULA: División segura
+#    a / b, o None si b = 0
 def _div(a, b):
     return None if b == 0 else a / b
 
 
 # ===================================================================================== proporciones
+# ── FÓRMULA: Intervalo de confianza de Wilson para una proporción p = k/n
+#    centro = (p + z²/2n) / (1 + z²/n)
+#    mitad  = z · √( p(1−p)/n + z²/4n² ) / (1 + z²/n)
+#    IC = [centro − mitad, centro + mitad]
 def wilson(k, n, conf=0.95):
     """Intervalo de Wilson para k éxitos de n. (None, None) si n == 0."""
     if n <= 0:
@@ -64,10 +79,17 @@ def _prop(k, n, conf):
     return {"valor": _f(_div(k, n)), "ic95": None if lo is None else [lo, hi], "n": int(n)}
 
 
+# ── FÓRMULA: Puntaje F1
+#    F1 = 2·VP / (2·VP + FP + FN)
 def f1_de(vp, fp, fn):
     return _f(_div(2 * vp, 2 * vp + fp + fn))
 
 
+# ── FÓRMULA: Métricas de una tabla 2×2
+#    sensibilidad  = VP / (VP + FN)
+#    especificidad = VN / (VN + FP)
+#    precisión     = VP / (VP + FP)
+#    exactitud     = (VP + VN) / (VP + FP + FN + VN)
 def metricas_binarias(vp, fp, fn, vn, conf=0.95):
     """Sensibilidad, especificidad, precisión, exactitud (con IC de Wilson) y F1 de una tabla 2x2.
     Cada métrica: {'valor', 'ic95', 'n'} (n = denominador). `advertencias`: IC no fiables (n < 5)."""
@@ -86,6 +108,8 @@ def metricas_binarias(vp, fp, fn, vn, conf=0.95):
     return {"vp": vp, "fp": fp, "fn": fn, "vn": vn, **m, "advertencias": adv}
 
 
+# ── FÓRMULA: IC del F1 por bootstrap percentil
+#    se remuestrean las unidades con reemplazo n_boot veces; IC = cuantiles α/2 y 1−α/2, con α = 1 − conf
 def ic_f1_bootstrap(unidades, n_boot=2000, conf=0.95, semilla=12345):
     """IC percentil del F1 remuestreando las unidades [(vp, fp, fn, vn), ...] con reemplazo.
     None si hay menos de 2 unidades o el F1 no es calculable en casi ninguna réplica."""
@@ -105,6 +129,8 @@ def ic_f1_bootstrap(unidades, n_boot=2000, conf=0.95, semilla=12345):
 
 
 # ===================================================================================== kappa
+# ── FÓRMULA: Escala de interpretación del kappa
+#    ≤0 pobre; ≤0.20 leve; ≤0.40 aceptable; ≤0.60 moderada; ≤0.80 sustancial; >0.80 casi perfecta
 def _interpretar(k):
     if k is None:
         return None
@@ -114,6 +140,8 @@ def _interpretar(k):
     return "casi perfecta"
 
 
+# ── FÓRMULA: Matriz de confusión
+#    M[i][j] = casos con referencia i y predicción j
 def matriz_confusion(ref, pred, etiquetas):
     """Matriz [referencia][predicción] con las `etiquetas` dadas (los valores fuera de ellas se descartan y se cuentan)."""
     et = list(etiquetas)
@@ -128,6 +156,10 @@ def matriz_confusion(ref, pred, etiquetas):
     return {"etiquetas": et, "matriz": m.tolist(), "n": int(m.sum()), "descartados": fuera}
 
 
+# ── FÓRMULA: Kappa de Cohen, simple o ponderado
+#    simple:    κ = (po − pe) / (1 − pe) ;  SE = √( po(1−po) / (n(1−pe)²) ) ;  IC95 = κ ± 1.96·SE
+#    ponderado: κ = 1 − Σ w·O / Σ w·E ;  w = d (lineal) o d² (cuadrático), d = |i−j| / (k−1)
+#    po = acuerdo observado; pe = acuerdo esperado por azar
 def kappa_de_matriz(m, pesos=None):
     """Kappa de Cohen desde una matriz de confusión. pesos: None | 'lineal' | 'cuadratico' (ordinales)."""
     m = np.asarray(m, dtype=float)
@@ -200,12 +232,18 @@ def error_medidas(ref, est, conf=0.95):
     if n == 0:
         out["advertencias"].append("sin pares de medidas")
         return out
+    # ── FÓRMULA: Error de las medidas (d = estimado − campo)
+    #    sesgo = media(d) ;  MAE = media(|d|) ;  RMSE = √media(d²)
+    #    sesgo relativo (%) = 100 · media(d) / media(campo)
     d = est - ref
     out.update(sesgo=float(d.mean()), mae=float(np.abs(d).mean()), rmse=float(math.sqrt((d ** 2).mean())),
                sesgo_rel_pct=_f(_div(d.mean(), ref.mean()) * 100 if ref.mean() != 0 else None))
     if n < 3:
         out["advertencias"].append(f"n = {n} < 3: sin Bland-Altman, correlación ni prueba pareada")
         return out
+    # ── FÓRMULA: Bland-Altman
+    #    límites de acuerdo = sesgo ± z · s_d
+    #    IC del sesgo       = sesgo ± t(n−1) · s_d / √n
     sd = float(d.std(ddof=1))
     t = stats.t.ppf(0.5 + conf / 2, n - 1)
     z = stats.norm.ppf(0.5 + conf / 2)
@@ -222,6 +260,8 @@ def error_medidas(ref, est, conf=0.95):
     if sd == 0:
         out["advertencias"].append("todas las diferencias son iguales: prueba pareada no definida")
         return out
+    # ── FÓRMULA: Elección de la prueba pareada
+    #    si Shapiro-Wilk da p ≥ 0.05 → t de Student pareada; si no → Wilcoxon de rangos con signo
     w, pn = stats.shapiro(d)
     normal = bool(pn >= 0.05)
     out["normalidad"] = {"test": "Shapiro-Wilk (diferencias)", "W": float(w), "p": float(pn), "normal": normal}
@@ -239,6 +279,9 @@ def error_medidas(ref, est, conf=0.95):
 
 
 # ===================================================================================== McNemar
+# ── FÓRMULA: Prueba de McNemar (b, c = pares discordantes)
+#    b + c < 25: binomial exacta sobre mín(b, c) con p = 0.5
+#    b + c ≥ 25: χ² = (|b − c| − 1)² / (b + c), 1 grado de libertad
 def mcnemar(b, c):
     """McNemar para discordantes b (A acierta, B falla) y c (A falla, B acierta).
     Exacto (binomial bilateral) si b + c < 25; si no, χ² con corrección de continuidad. p = None si b + c = 0."""
@@ -277,6 +320,7 @@ def _provisional(filas):
     return any(f["provisional"] for f in filas)
 
 
+# ▸ FUNCIÓN: Métricas por tipo y globales de las ejecuciones validadas.
 def metricas_validacion(ejecucion_ids=None, tramo=None, rol="prueba", conf=0.95, n_boot=2000, metodo="actual"):
     """Métricas por tipo y globales (agrupando todas las unidades) desde `Validacion`.
     Solo ROI de prueba por defecto. Incluye kappa de presencia (campo vs Python) y concordancia aceptable."""
@@ -307,6 +351,7 @@ def metricas_validacion(ejecucion_ids=None, tramo=None, rol="prueba", conf=0.95,
             "usa_geometria": True in modos, "advertencias": adv}
 
 
+# ▸ FUNCIÓN: McNemar entre dos conjuntos de ejecuciones.
 def comparar_ejecuciones(ejecuciones_a, ejecuciones_b, tipo=None, rol="prueba"):
     """McNemar entre dos conjuntos de ejecuciones (p. ej. método 'actual' vs 'sun') sobre las MISMAS unidades
     (ROI de prueba, tipo) ya validadas. Acierto de una unidad = VP o VN."""
@@ -322,6 +367,8 @@ def comparar_ejecuciones(ejecuciones_a, ejecuciones_b, tipo=None, rol="prueba"):
         adv.append(f"solo {len(comunes)} unidades están en ambos conjuntos (A: {len(ua)}, B: {len(ub)}); se comparan esas")
     if not comunes:
         raise ErrorValidacion({"comparacion": "no hay unidades (ROI, tipo) en común entre ambas ejecuciones"})
+    # ── FÓRMULA: Tabla de aciertos cruzados entre A y B
+    #    exactitud_A = (ambos + solo_A) / n ;  exactitud_B = (ambos + solo_B) / n
     a_ok = sum(1 for k in comunes if ua[k] and ub[k])
     b = sum(1 for k in comunes if ua[k] and not ub[k])
     c = sum(1 for k in comunes if not ua[k] and ub[k])
@@ -360,6 +407,8 @@ def _datos_roi(ejecucion_ids, tramo, rol):
     return out, provisional
 
 
+# ── FÓRMULA: Tipo dominante de una ROI
+#    máximo por (n.º de detecciones, área total, prioridad en TIPOS)
 def tipo_predicho(dets):
     """Tipo dominante de Python en una ROI: el de más detecciones (empate: mayor área, luego orden de TIPOS);
     'sano' si no hay detecciones. SUPUESTO para comparar un único tipo por ROI."""
@@ -373,6 +422,7 @@ def tipo_predicho(dets):
     return max(cuenta, key=lambda t: (cuenta[t][0], cuenta[t][1], -TIPOS.index(t)))
 
 
+# ▸ FUNCIÓN: Concordancia del tipo de deterioro entre campo y programa.
 def concordancia_tipo(ejecucion_ids, tramo=None, rol="prueba"):
     """Matriz de confusión y kappa (multiclase) del TIPO por ROI: `tipo_campo` vs tipo dominante de Python."""
     datos, prov = _datos_roi(ejecucion_ids, tramo, rol)
@@ -402,6 +452,7 @@ def _severidad_python(dets):
     return max(niv, key=NIVELES.index) if niv else None
 
 
+# ▸ FUNCIÓN: Concordancia de severidad entre observadores y contra el programa.
 def concordancia_severidad(ejecucion_ids=None, tramo=None, rol="prueba", pesos="lineal"):
     """(a) Observador 1 vs 2 (oficial, por ROI) y (b) oficial (obs. 1) vs severidad_prelim de Python (ORIENTATIVA).
     (a) usa todas las ROI del tramo con ambos observadores (la fiabilidad entre observadores no es de 'prueba').
@@ -456,6 +507,8 @@ def _campo_medidas(roi_id, tipo):
         gs = list(s.scalars(q))
         if not gs:
             return None
+        # ── FÓRMULA: Medidas de campo por ROI y tipo
+        #    longitud = Σ ; área = Σ ; ancho = media
         suma = lambda vs: float(sum(vs)) if vs else None
         anchos = [g.ancho_prom_mm for g in gs if g.ancho_prom_mm is not None]
         return {"longitud_m": suma([g.longitud_m for g in gs if g.longitud_m is not None]),
@@ -463,6 +516,8 @@ def _campo_medidas(roi_id, tipo):
                 "ancho_mm": float(np.mean(anchos)) if anchos else None}
 
 
+# ── FÓRMULA: Medidas calculadas por el programa para la ROI
+#    longitud = Σ ; área = Σ ; ancho = media (en baches: ancho_m · 1000 = mm)
 def _python_medidas(dets):
     anchos = [d["ancho_mm"] if d.get("ancho_mm") is not None else (d["ancho_m"] * 1000.0 if d.get("ancho_m") else None)
               for d in dets]
@@ -472,6 +527,7 @@ def _python_medidas(dets):
             "ancho_mm": float(np.mean(anchos)) if anchos else None}
 
 
+# ▸ FUNCIÓN: Error de longitud, ancho y área contra la ficha de campo.
 def error_de_medidas(ejecucion_ids, tramo=None, rol="prueba"):
     """Error de longitud (m), ancho (mm) y área (m²) contra la Ficha 4, por variable y por tipo.
     Pares por (ROI, tipo): solo donde la ficha 4 tiene el dato Y Python detectó el tipo (SUPUESTO: se comparan
@@ -517,6 +573,7 @@ def _unidades_fp(ejecuciones):
             if f["fp"]}
 
 
+# ▸ FUNCIÓN: Tablas de conteos y área afectada por ROI y tipo.
 def tablas_conteo(ejecucion_ids, tramo=None, rol=None, excluir_fp=False):
     """Conteos, longitud, área y % de área afectada por ROI y tipo, y totales por tipo (Tablas 2-4 del cap. 3.2).
     % área afectada = Σ área_m2 detectada / área analizada (ROI o región de la ejecución) × 100.
@@ -538,12 +595,16 @@ def tablas_conteo(ejecucion_ids, tramo=None, rol=None, excluir_fp=False):
     for rid, d in datos.items():
         r, e = d["roi"], d["ejecucion"]
         gsd = float(e["params_json"]["gsd_cm"]) / 100.0
+        # ── FÓRMULA: Área de la ROI (rectángulo, m²)
+        #    A = (x1 − x0) · (y1 − y0) · gsd²
         area_roi = (r["x1"] - r["x0"]) * (r["y1"] - r["y0"]) * gsd ** 2
         area_por_roi[rid] = area_roi
         for t in TIPOS:
             ds = [x for x in d["dets"] if x["tipo"] == t]
             if not ds:
                 continue
+            # ── FÓRMULA: Totales por ROI y tipo
+            #    % área afectada = 100 · Σ área detectada / área de la ROI
             anchos = [x["ancho_mm"] for x in ds if x.get("ancho_mm") is not None]
             filas.append({"roi": r["codigo"], "roi_id": rid, "rol": r["rol"], "tipo": t, "n": len(ds),
                           "longitud_m": sum(x["longitud_m"] or 0 for x in ds),
@@ -556,6 +617,8 @@ def tablas_conteo(ejecucion_ids, tramo=None, rol=None, excluir_fp=False):
                           "densidad_media_pct": (float(np.mean([x["densidad_pct"] for x in ds if x.get("densidad_pct") is not None]))
                                                  if t == "piel_cocodrilo" and any(x.get("densidad_pct") is not None for x in ds) else None)})
     df = pd.DataFrame(filas)
+    # ── FÓRMULA: Totales por tipo
+    #    % área afectada = 100 · Σ área del tipo / Σ área de todas las ROI
     area_total = float(sum(area_por_roi.values()))
     totales = {}
     for t in TIPOS:
@@ -593,6 +656,7 @@ def _desc(valores):
             "sd": float(np.std(v, ddof=1)) if len(v) > 1 else None}
 
 
+# ▸ FUNCIÓN: Estadística descriptiva entre tramos.
 def comparacion_tramos(tramos=None, metodo="actual", rol="prueba"):
     """Estadística DESCRIPTIVA comparativa entre tramos (plan de tesis 5.5, «tercer lugar»: frecuencia de cada tipo,
     severidad, dimensiones y área afectada, SIN inferencia). Por tramo y tipo de Python: ROI analizadas y con el

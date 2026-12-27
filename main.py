@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : main.py
+# QUÉ HACE: Punto de entrada del programa. Revisa Python, Tkinter y librerías, abre el log y la base de datos, hace
+#           el respaldo diario y muestra la ventana principal.
+# USA     : basedatos.py, entorno.py, entorno_gui.py, errores.py, logica_respaldo.py, registro.py, ui/estilos.py,
+#           ui/ventana_principal.py
+# LO USAN : tests/test_respaldo.py, tests/test_tutorial.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Punto de entrada: inicializa la base de datos (ruta configurable) y abre la ventana principal. Sin login.
 
@@ -15,6 +23,7 @@ import logging
 import sys
 
 
+# ▸ FUNCIÓN: Muestra un error que impide arrancar (en consola y, si se puede, en ventana).
 def _error_fatal(titulo, mensaje):
     print(f"{titulo}: {mensaje}", file=sys.stderr)
     try:
@@ -28,6 +37,7 @@ def _error_fatal(titulo, mensaje):
         pass
 
 
+# ▸ FUNCIÓN: Secuencia de arranque completa; devuelve 0 (correcto) o un código de error.
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Detección de deterioros en pavimentos flexibles (RGB)")
     ap.add_argument("--bd", help="ruta del archivo SQLite (se crea si no existe)")

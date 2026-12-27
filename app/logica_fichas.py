@@ -1,3 +1,11 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_fichas.py
+# QUÉ HACE: Fichas de campo (vuelo, condiciones, GCP, inspección, patologías): crear, editar, listar y eliminar.
+# USA     : basedatos.py, logica_comun.py, logica_tramos.py, modelos.py, nucleo/estructuras.py
+# LO USAN : logica_estadistica.py, logica_importacion.py, logica_reportes.py, ui/presentadores/p_fichas.py,
+#           scripts/captura_pantallas.py, tests/humo_ui.py, tests/test_bd.py, tests/test_estadistica.py,
+#           tests/test_importacion.py, tests/test_reportes.py y 3 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_fichas.py
 ================
@@ -135,12 +143,14 @@ def _crear(s, ficha, datos, tramo_id=None):
     return o
 
 
+# ▸ FUNCIÓN: Alta de una ficha validada contra su esquema.
 def crear(ficha, datos, tramo=None):
     with basedatos.nueva_sesion() as s:
         tid = _resolver(s, tramo).id if tramo is not None else None
         return _crear(s, ficha, datos, tid).a_dict()
 
 
+# ▸ FUNCIÓN: Modifica una ficha existente.
 def actualizar(ficha, id_, cambios):
     Modelo, campos = _ficha(ficha)
     d = validar(cambios, campos, parcial=True)
@@ -219,6 +229,7 @@ def _crear_patologia(s, insp, datos, geometria, severidad):
     return p
 
 
+# ▸ FUNCIÓN: Crea una patología con su geometría y severidad.
 def registrar_patologia(inspeccion_id, datos, geometria=None, severidad=None):
     """Crea la patología (Ficha 2) con su geometría (F4) y severidad (F3) en una sola transacción."""
     with basedatos.nueva_sesion() as s:
@@ -293,6 +304,7 @@ def listar_patologias(inspeccion_id=None, roi_id=None, tramo=None):
         return [_a_dict_patologia(p) for p in s.scalars(q)]
 
 
+# ▸ FUNCIÓN: Severidad oficial registrada en campo para una ROI.
 def severidades_roi(roi_id):
     """Severidad OFICIAL registrada en las fichas para una ROI, por observador:
     [{observador, codigo, patologia_id, nivel}]. Es la referencia de campo para la validación (F5)."""

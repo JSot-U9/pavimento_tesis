@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/dialogo_parametros.py
+# QUÉ HACE: Ventana para editar los parámetros del detector del siguiente análisis.
+# USA     : ui/dialogo_reporte.py, ui/widgets.py
+# LO USAN : ui/vista_analisis.py, tests/test_ui_humo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 dialogo_parametros.py
 =====================
@@ -10,6 +16,7 @@ from app.ui.dialogo_reporte import _Modal
 from app.ui.widgets import Banner, FormularioEsquema, FrameDesplazable
 
 
+# ▸ CLASE: Formulario modal de parámetros.
 class DialogoParametros(_Modal):
     def __init__(self, master, pres):
         super().__init__(master, "Parámetros del análisis", 760, 640)

@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/reportes_pdf.py
+# QUÉ HACE: Genera el PDF del tramo con reportlab, solo a partir del diccionario de datos.
+# USA     : graficos.py, nucleo/estructuras.py, reportes_tablas.py
+# LO USAN : logica_reportes.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 reportes_pdf.py
 ===============
@@ -63,6 +69,7 @@ def _estilos():
     }
 
 
+# ▸ CLASE: Numera las páginas y dibuja la cabecera.
 class _LienzoNumerado(rl_canvas.Canvas):
     """«Página x de y» y cabecera con el tramo y el aviso PROVISIONAL."""
     tramo, provisional = "", False
@@ -289,6 +296,7 @@ def _totales(nombre, tb):
             "area_m2": f"{sum(i['area_m2'] for i in x):.3f}"}
 
 
+# ▸ FUNCIÓN: Sección de comparación de métodos del informe.
 def _s6(d, st):
     el = [Paragraph("6. Validación y estadística", st["h1"])]
     if not d["meta"]["validado"]:
@@ -383,6 +391,7 @@ def _s8(d, st):
     return el
 
 
+# ▸ FUNCIÓN: Arma y escribe el documento completo.
 def escribir_pdf(datos, ruta):
     st = _estilos()
     _LienzoNumerado.tramo, _LienzoNumerado.provisional = datos["meta"]["tramo"], datos["meta"]["provisional"]

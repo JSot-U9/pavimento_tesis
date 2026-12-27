@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_validacion.py
+# QUÉ HACE: Lógica de la pestaña Validación.
+# USA     : logica_comun.py, logica_roi.py, logica_validacion.py, nucleo/estructuras.py, ui/presentadores/base.py,
+#           ui/presentadores/formularios.py
+# LO USAN : ui/vista_validacion.py, tests/test_ui_f5.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_validacion.py
 ===============
@@ -22,6 +29,7 @@ COLUMNAS_TOTALES = (("tipo", "Tipo", 130), ("n", "Unidades", 70), ("vp", "VP", 4
 COLUMNAS_GEOMETRIAS = (("roi", "ROI", 70), ("tipo", "Tipo (campo)", 120), ("n", "Geometrías", 80))
 
 
+# ▸ CLASE: Controlador de opciones, ejecución y referencias.
 class PresentadorValidacion:
     def __init__(self, ctx):
         self.ctx = ctx
@@ -56,6 +64,7 @@ class PresentadorValidacion:
             txt += "\nNo hay ROI de prueba: asigne roles en la pestaña Análisis → ROI."
         return {"texto": txt, "nivel": nivel, "prueba": n["prueba"], "calibracion": n["calibracion"], "solapes": sol}
 
+    # ▸ FUNCIÓN: Valida y devuelve las filas de resultados.
     # ---------------------------------------------------------------- validar
     def ejecutar(self, tramo_id, textos, ejecucion_ids=None) -> Resultado:
         def _f():

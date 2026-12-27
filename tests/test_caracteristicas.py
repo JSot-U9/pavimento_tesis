@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_caracteristicas.py
+# QUÉ HACE: Pruebas automáticas de las características de color y textura. Se ejecutan con pytest.
+# USA     : nucleo/calidad.py, nucleo/caracteristicas.py, nucleo/lectura.py, nucleo/parametros.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import numpy as np
 import pytest
 

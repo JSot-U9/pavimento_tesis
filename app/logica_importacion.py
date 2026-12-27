@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_importacion.py
+# QUÉ HACE: Importa ROI, eje, fichas y patologías desde CSV, GeoJSON o GeoPackage.
+# USA     : basedatos.py, crs.py, geovector.py, logica_comun.py, logica_fichas.py, logica_roi.py, logica_tramos.py,
+#           modelos.py, nucleo/geo.py
+# LO USAN : ui/presentadores/p_fichas.py, ui/presentadores/p_roi.py, ui/presentadores/p_tramos.py, tests/humo_ui.py,
+#           tests/test_calibracion.py, tests/test_comparacion.py, tests/test_deteccion_bd.py,
+#           tests/test_importacion.py, tests/test_tutorial.py, tests/test_ui_f5.py y 1 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_importacion.py
 =====================
@@ -68,6 +77,7 @@ def _informe():
             "simulado": False, "aplicado": False}
 
 
+# ▸ FUNCIÓN: Ejecuta una importación con modo simulación (vista previa) y modo estricto.
 def _ejecutar(trabajo, simular, estricto, rep):
     """Corre `trabajo(s)` en una transacción; la deshace si se simula o si hay errores en modo estricto."""
     rep["simulado"] = bool(simular)
@@ -145,6 +155,7 @@ def _bbox_px(pts):
             math.ceil(max(p[0] for p in pts)), math.ceil(max(p[1] for p in pts)))
 
 
+# ▸ FUNCIÓN: Convierte un elemento del archivo en una ROI en píxeles.
 def _roi_desde_item(t, it, formato, epsg_fn, sistema, rep, rol):
     p = it["props"]
     d = {k: _pick(p, a) for k, a in ALIAS_ROI.items()}
@@ -201,6 +212,7 @@ def _roi_desde_item(t, it, formato, epsg_fn, sistema, rep, rol):
     return d, extra
 
 
+# ▸ FUNCIÓN: Importa ROI desde CSV o polígonos.
 def importar_rois(tramo, ruta, capa=None, sistema="auto", epsg_archivo=None, si_existe="error",
                   estricto=True, simular=False, rol="sin_asignar"):
     """ROI desde CSV o capa de polígonos.
@@ -254,6 +266,7 @@ def importar_rois(tramo, ruta, capa=None, sistema="auto", epsg_archivo=None, si_
         return rep
 
 
+# ▸ FUNCIÓN: Importa el eje de vía desde una capa de líneas.
 # ------------------------------------------------------------------------------------ eje de vía
 def importar_eje(tramo, ruta, capa=None, sistema="auto", epsg_archivo=None, progresiva_inicial_m=None):
     """Eje de vía desde una capa de una línea o un CSV de vértices ordenados (x, y en píxeles; o este, norte)."""
@@ -313,6 +326,7 @@ def _mapa_columnas(campos):
     return m
 
 
+# ▸ FUNCIÓN: Importa filas de fichas.
 def importar_fichas(ficha, ruta, tramo=None, capa=None, epsg_archivo=None, si_existe="error",
                     estricto=True, simular=False):
     """Importa filas de 'vuelo' | 'condicion' | 'gcp' | 'catalogo' | 'inspeccion'.
@@ -398,6 +412,7 @@ def importar_fichas(ficha, ruta, tramo=None, capa=None, epsg_archivo=None, si_ex
         return rep
 
 
+# ▸ FUNCIÓN: Importa patologías de una inspección desde CSV.
 # ------------------------------------------------------------------------------------ patologías (F2-F4)
 def importar_patologias(inspeccion_id, ruta, estricto=True, simular=False):
     """CSV con una fila por patología: campos de la Ficha 2 (codigo, progresiva_m, lado, este, norte, altitud,

@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_visor_modelo.py
+# QUÉ HACE: Pruebas automáticas de la geometría del visor. Se ejecutan con pytest.
+# USA     : nucleo/lectura.py, ui/imagen_visor.py, ui/visor_modelo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Geometría del visor y lectura por ventanas, sin pantalla."""
 import time
 

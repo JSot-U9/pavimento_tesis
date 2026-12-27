@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_automatico.py
+# QUÉ HACE: Crea un análisis a partir de un solo archivo JPG/TIF: genera tramo, eje y secciones sin CSV.
+# USA     : basedatos.py, logica_comun.py, logica_roi.py, logica_tramos.py, modelos.py, nucleo/eje_automatico.py,
+#           nucleo/eje_via.py, nucleo/lectura.py
+# LO USAN : ui/presentadores/p_tramos.py, ui/vista_tramos.py, tests/test_automatico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_automatico.py
 ====================
@@ -34,6 +41,7 @@ MAX_SECCIONES = 300
 MIN_AREA_M2 = 1.0                 # las secciones con menos área útil se descartan (migajas en los extremos)
 
 
+# ▸ FUNCIÓN: Acepta únicamente los formatos soportados.
 def validar_archivo(ruta):
     if not ruta or not os.path.isfile(ruta):
         raise ErrorValidacion({"archivo": "elija un archivo de imagen existente"})
@@ -64,6 +72,7 @@ def _poligono(mascara, f, ancho, alto):
     return pts
 
 
+# ▸ FUNCIÓN: Divide la franja de la vía en secciones a lo largo del eje.
 def secciones_de_corredor(lector, eje_vertices, seccion_m):
     """[(poligono_px, s_ini_m, s_fin_m)] a lo largo del eje: cada píxel de datos va a la sección de su proyección."""
     valido, f = _ea.mascara_datos(lector)
@@ -71,6 +80,8 @@ def secciones_de_corredor(lector, eje_vertices, seccion_m):
     eje = EjeVia(eje_vertices, gsd_m)
     ys, xs = np.nonzero(valido)
     s_px, _, _, _ = eje.proyectar((xs + 0.5) * f, (ys + 0.5) * f)
+    # ── FÓRMULA: Sección a la que pertenece cada píxel
+    #    k = ⌊ s (px) · gsd_m / longitud_de_sección ⌋
     idx = np.floor(s_px * gsd_m / seccion_m).astype(int)
     out = []
     for k in range(int(idx.max()) + 1):
@@ -80,6 +91,8 @@ def secciones_de_corredor(lector, eje_vertices, seccion_m):
         m = np.zeros(valido.shape, np.uint8)
         m[ys[sel], xs[sel]] = 1
         m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        # ── FÓRMULA: Área de la sección (m²)
+        #    A = píxeles reducidos · (f · gsd_m)²
         if m.sum() * (f * gsd_m) ** 2 < MIN_AREA_M2:
             continue
         poli = _poligono(m, f, lector.ancho, lector.alto)
@@ -88,9 +101,12 @@ def secciones_de_corredor(lector, eje_vertices, seccion_m):
     return out
 
 
+# ▸ FUNCIÓN: Divide una imagen rectangular en cuadrados (cuando no se puede deducir el eje).
 def cuadricula(ancho, alto, gsd_cm, seccion_m):
     """Cuadrados de `seccion_m` que cubren la imagen: [(x0, y0, x1, y1)]; el último de cada fila/columna absorbe el resto
     si es menor que la mitad."""
+    # ── FÓRMULA: Lado de la cuadrícula (px)
+    #    lado = máx(64, sección_m · 100 / gsd_cm)
     lado = max(64, int(round(seccion_m * 100.0 / gsd_cm)))
 
     def cortes(n):
@@ -101,6 +117,7 @@ def cuadricula(ancho, alto, gsd_cm, seccion_m):
     return [(a, b, c, d) for b, d in cortes(alto) for a, c in cortes(ancho)]
 
 
+# ▸ FUNCIÓN: Flujo completo: tramo + ortomosaico + eje + ROI.
 def preparar_desde_imagen(ruta, gsd_cm=None, seccion_m=SECCION_M_DEFECTO, codigo=None, progreso=None):
     """Crea tramo + eje + secciones a partir de una imagen. Devuelve dict con `tramo`, `n_rois`, `con_eje`,
     `advertencias`. Si algo falla después de crear el tramo, el tramo se borra (no quedan restos a medias)."""

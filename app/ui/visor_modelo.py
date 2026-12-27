@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/visor_modelo.py
+# QUÉ HACE: Geometría del visor sin Tk: zoom, desplazamiento, conversión pantalla-imagen y selección.
+# LO USAN : ui/imagen_visor.py, ui/visor.py, tests/test_ui_visor_modelo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 visor_modelo.py
 ===============
@@ -14,6 +19,7 @@ ESCALA_MAX = 16.0
 ZOOM_PASO = 1.25
 
 
+# ▸ CLASE: Estado de la vista (escala y posición).
 class ModeloVisor:
     def __init__(self, ancho: int, alto: int, vw: int = 800, vh: int = 600):
         if ancho < 1 or alto < 1:
@@ -57,6 +63,7 @@ class ModeloVisor:
         self.escala = self._limitar_escala(self.escala)
         self.centrar_en(cx, cy)
 
+    # ▸ FUNCIÓN: Acerca o aleja manteniendo fijo el punto bajo el cursor.
     def zoom(self, factor: float, px: Optional[float] = None, py: Optional[float] = None):
         """Acerca/aleja manteniendo fijo el punto de pantalla (px, py) (por defecto, el centro)."""
         px = self.vw / 2.0 if px is None else px
@@ -131,6 +138,8 @@ class ModeloVisor:
         return escala_mini < 1.0 and self.escala > escala_mini * 1.001
 
 
+# ── FÓRMULA: Escala de la miniatura
+#    e = mín(1, √(máx_píxeles / (ancho · alto)))
 def escala_miniatura(ancho: int, alto: int, max_pixeles: int = 4_000_000) -> float:
     """Escala (≤ 1) de la miniatura: como mucho `max_pixeles` píxeles, sea cual sea la forma de la imagen
     (una vía de 100 000 × 2 000 px da una miniatura de ~14 000 × 280)."""
@@ -155,6 +164,8 @@ def limpiar_polilinea(vertices: Iterable[Sequence[float]], tol: float = 1.0) -> 
 
 
 # ------------------------------------------------------------------------------------ selección
+# ── FÓRMULA: Distancia de un punto a un segmento AB
+#    t = acotar( (AP · AB) / |AB|², 0, 1 ) ;  d = |P − (A + t·AB)|
 def dist_punto_segmento(px, py, ax, ay, bx, by) -> float:
     dx, dy = bx - ax, by - ay
     if dx == 0 and dy == 0:
@@ -186,11 +197,14 @@ def distancia_a_deteccion(det: dict, x: float, y: float) -> float:
         return min(dist_punto_segmento(x, y, *geom[i], *geom[(i + 1) % len(geom)]) for i in range(len(geom)))
     if len(geom) == 1:
         return math.hypot(x - geom[0][0], y - geom[0][1])
+    # ── FÓRMULA: Distancia de un punto a un rectángulo
+    #    d = √( dx² + dy² ), con dx, dy = cuánto queda fuera en cada eje
     dx = max(x0 - x, 0, x - x1)
     dy = max(y0 - y, 0, y - y1)
     return math.hypot(dx, dy)
 
 
+# ▸ FUNCIÓN: Averigua qué detección se seleccionó con el clic.
 def deteccion_en_punto(dets: Iterable[dict], x: float, y: float, tol: float) -> Optional[int]:
     """Id de la detección bajo el punto (a lo sumo a `tol` px del ortomosaico). Las líneas (grietas) tienen
     prioridad sobre las zonas (son un blanco fino dentro de una zona grande); entre zonas gana la que contiene

@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_comparacion.py
+# QUÉ HACE: Compara los dos métodos de detección ('actual' y 'sun') sobre las mismas ROI.
+# USA     : logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_estadistica.py,
+#           logica_validacion.py, nucleo/estructuras.py, nucleo/parametros.py, nucleo/pipeline.py
+# LO USAN : logica_reportes.py, ui/presentadores/p_comparacion.py, tests/test_comparacion.py, tests/test_tutorial.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_comparacion.py
 =====================
@@ -35,6 +42,7 @@ def _num(v, nd=2):
     return "n/d" if v is None else f"{v:.{nd}f}"
 
 
+# ▸ FUNCIÓN: Analiza y valida las ROI con cada método.
 def ejecutar_y_validar(tramo, metodos=("actual", "sun"), rol="prueba", params=None, cancelar=None, progreso=None):
     """Analiza las ROI de `rol` con cada método (mismos Params) y guarda la validación de cada uno.
     Síncrono y en el hilo que lo llame (escribe en la BD). Devuelve {metodo: {'ejecuciones': [...], 'validacion': dict}}."""
@@ -82,6 +90,8 @@ def _acierto(f):
     return bool(f["vp"] or f["vn"])
 
 
+# ── FÓRMULA: Pares discordantes para McNemar
+#    b = A acierta y B falla ; c = A falla y B acierta ; acierto = VP o VN
 def _mcnemar(ua, ub, claves):
     b = sum(1 for k in claves if _acierto(ua[k]) and not _acierto(ub[k]))
     c = sum(1 for k in claves if not _acierto(ua[k]) and _acierto(ub[k]))
@@ -131,6 +141,8 @@ def _rendimiento(ids):
     mpx = sum(x["mpx"] for x in r.values() if x["duracion_s"] is not None)
     adic = [x["ram_adicional_mb"] for x in r.values() if x["ram_adicional_mb"] is not None]
     pico = [x["ram_pico_mb"] for x in r.values() if x["ram_pico_mb"] is not None]
+    # ── FÓRMULA: Rendimiento del método
+    #    segundos por megapíxel = Σ duración / Σ Mpx
     total = float(sum(seg)) if seg else None
     return {"n_ejecuciones": len(r), "segundos": total, "mpx": mpx,
             "s_por_mpx": (total / mpx) if total is not None and mpx > 0 else None,
@@ -138,11 +150,14 @@ def _rendimiento(ids):
             "n_con_ram": len(adic)}
 
 
+# ── FÓRMULA: Razón entre métodos
+#    r = b / a (None si a = 0 o falta un dato)
 def _ratio(b, a):
     return None if a in (None, 0) or b is None else b / a
 
 
 # ===================================================================================== función principal
+# ▸ FUNCIÓN: Reúne métricas, McNemar, medidas y rendimiento de ambos.
 def comparar_metodos(tramo, metodo_a="actual", metodo_b="sun", rol="prueba", ids_a=None, ids_b=None, conf=0.95,
                      n_boot=500):
     """Compara dos métodos con la última ejecución VALIDADA de cada ROI de `rol` (o las ejecuciones indicadas).
@@ -229,6 +244,7 @@ def _pct(v):
     return "n/d" if v is None else f"{100 * v:.1f} %"
 
 
+# ▸ FUNCIÓN: Redacta frases basadas solo en las cifras calculadas.
 def conclusiones(c):
     """Frases construidas SOLO con las cifras del dict `c`. Nunca declaran un método «mejor» sin mostrar el número."""
     a, b = c["metodos"]

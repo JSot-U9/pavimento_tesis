@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/baches.py
+# QUÉ HACE: Detección de baches por diferencia de color y luminosidad con el pavimento vecino.
+# USA     : nucleo/estructuras.py, nucleo/medidas.py, nucleo/preprocesado.py
+# LO USAN : nucleo/pipeline.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 baches.py
 =========
@@ -17,20 +23,30 @@ from app.nucleo.medidas import contraste_weber
 from app.nucleo.preprocesado import blur_grande, impar, mad_robusto
 
 
+# ▸ FUNCIÓN: Segmenta, filtra por área y forma, y mide cada bache.
 def detectar_baches(rgb, valido, gsd_m, p, origen=(0, 0)):
     """Devuelve la lista de baches con coordenadas GLOBALES (se suma `origen`)."""
     ox, oy = origen
     H, W = valido.shape
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
     lab = cv2.GaussianBlur(lab, (0, 0), max(1.0, 0.01 / gsd_m))
+    # ── FÓRMULA: Diferencia de color respecto al pavimento local (CIELAB)
+    #    ΔL = L − L_fondo
+    #    ΔC = √((a − a_fondo)² + (b − b_fondo)²)
+    #    El fondo es una gaussiana con σ = bache_fondo_m / gsd_m
     sigma = float(np.clip(p.bache_fondo_m / gsd_m, 3, max(3, min(H, W) / 3)))
     fondo = blur_grande(lab, sigma)
     dL = lab[..., 0] - fondo[..., 0]
     dC = np.hypot(lab[..., 1] - fondo[..., 1], lab[..., 2] - fondo[..., 2])
     hay = valido.any()
+    # ── FÓRMULA: Umbrales adaptativos y píxeles candidatos a bache
+    #    tL = máx(dL_min, 3·MAD(ΔL)) ;  tC = máx(dC_min, 3·MAD(ΔC))
+    #    candidato = |ΔL| > tL  o  ΔC > tC
     tL = max(p.bache_dL_min, 3.0 * mad_robusto(dL[valido]) if hay else 0)
     tC = max(p.bache_dC_min, 3.0 * mad_robusto(dC[valido]) if hay else 0)
     cand = ((np.abs(dL) > tL) | (dC > tC)) & valido
+    # ── FÓRMULA: Croma, para descartar marcas viales (claras y sin color)
+    #    C = √((a − 128)² + (b − 128)²)
     croma = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
     cand &= ~((lab[..., 0] > p.marca_vial_L) & (croma < 12))          # excluir marcas viales
     cand = cand.astype(np.uint8)
@@ -44,6 +60,8 @@ def detectar_baches(rgb, valido, gsd_m, p, origen=(0, 0)):
     n, lab_c, st, _ = cv2.connectedComponentsWithStats(cand, connectivity=8)
     dets = []
     for i in range(1, n):
+        # ── FÓRMULA: Área del candidato (m²)
+        #    A = n.º de píxeles · gsd²
         a_m2 = st[i, cv2.CC_STAT_AREA] * gsd_m ** 2
         if a_m2 < p.bache_area_min_m2:
             continue
@@ -52,8 +70,12 @@ def detectar_baches(rgb, valido, gsd_m, p, origen=(0, 0)):
         m = (lab_c[y:y + h, x:x + w] == i).astype(np.uint8)
         cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         c = max(cnts, key=cv2.contourArea)
+        # ── FÓRMULA: Solidez de la forma
+        #    solidez = área del contorno / área de su envolvente convexa
         hull = cv2.contourArea(cv2.convexHull(c))
         solidez = float(cv2.contourArea(c) / hull) if hull > 0 else 0.0
+        # ── FÓRMULA: Largo y ancho por el rectángulo mínimo orientado
+        #    mayor = máx(w, h) ; menor = mín(w, h) ; se descarta si menor/mayor < relación mínima
         (_, _), (rw, rh), _ = cv2.minAreaRect(c)
         mayor, menor = max(rw, rh), min(rw, rh)
         if solidez < p.bache_solidez_min or mayor == 0 or menor / mayor < p.bache_relacion_min:

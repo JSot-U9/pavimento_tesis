@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_reportes.py
+# QUÉ HACE: Pestaña Reportes: informes, exportación a QGIS y respaldo.
+# USA     : ui/dialogo_reporte.py, ui/presentadores/p_reportes.py, ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_reportes.py
 =================
@@ -22,6 +28,7 @@ from app.ui.widgets import Banner, FrameDesplazable, TablaTreeview
 SONDEO_MS = 150
 
 
+# ▸ CLASE: Pantalla; la lógica está en presentadores/p_reportes.py.
 class VistaReportes(ttk.Frame):
     def __init__(self, master, ctx, gestor_calculos=None):
         super().__init__(master, padding=4)

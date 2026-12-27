@@ -14,5 +14,7 @@ openpyxl
 # Ortomosaicos GeoTIFF grandes: tifffile lee por ventanas; imagecodecs descomprime (LZW, JPEG…) los GeoTIFF de fotogrametría.
 tifffile
 imagecodecs
+# Descomprime las partes .7z del ortomosaico del tutorial.
+py7zr
 # Opcional: lectura GeoTIFF por ventanas con GDAL y georreferenciación más completa (sin él se usa tifffile).
 # rasterio

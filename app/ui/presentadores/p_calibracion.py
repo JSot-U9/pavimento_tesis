@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_calibracion.py
+# QUÉ HACE: Lógica de la calibración en segundo plano.
+# USA     : logica_calibracion.py, logica_comun.py, tareas.py, ui/presentadores/base.py
+# LO USAN : ui/vista_validacion.py, tests/test_ui_f5.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_calibracion.py
 ================
@@ -17,6 +23,7 @@ COLUMNAS_PARAMS = (("sel", "Usar", 40), ("nombre", "Parámetro", 160), ("valor",
 COLUMNAS_CAMBIOS = (("nombre", "Parámetro", 170), ("antes", "Antes", 90), ("despues", "Después", 90))
 
 
+# ▸ CLASE: Controlador de la calibración.
 class PresentadorCalibracion:
     def __init__(self, ctx, gestor: Optional[GestorTareas] = None):
         self.ctx = ctx
@@ -38,6 +45,7 @@ class PresentadorCalibracion:
     def seleccion_inicial(self):
         return list(logica_calibracion.PARAMETROS_POR_DEFECTO)
 
+    # ▸ FUNCIÓN: Prepara y lanza la búsqueda.
     # ---------------------------------------------------------------- lanzar / cancelar
     def iniciar(self, tramo_id, parametros, objetivo, max_pasadas, max_evaluaciones, solapes="bloquear") -> Resultado:
         if self.gestor.ocupado:
@@ -113,6 +121,7 @@ class PresentadorCalibracion:
     def puede_confirmar(self):
         return bool(self.resultado) and not self.resultado.get("guardado") and not self.gestor.ocupado
 
+    # ▸ FUNCIÓN: Guarda los parámetros encontrados.
     def confirmar(self) -> Resultado:
         """Guarda los Params calibrados como base (calibrado=True). La vista pide confirmación ANTES de llamar."""
         if not self.puede_confirmar():

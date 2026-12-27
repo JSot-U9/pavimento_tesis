@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/eje_automatico.py
+# QUÉ HACE: Deduce el eje de la vía a partir de la forma de la franja con datos del ortomosaico.
+# USA     : nucleo/estructuras.py
+# LO USAN : logica_automatico.py, logica_tramos.py, tests/test_tiff.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 eje_automatico.py
 =================
@@ -29,8 +35,11 @@ LADO_MAX_PX = 1600            # lado mayor de la máscara de trabajo
 TESELA_PX = 2048
 
 
+# ▸ FUNCIÓN: Máscara reducida de las zonas con imagen.
 def mascara_datos(lector, lado_max=LADO_MAX_PX, tesela=TESELA_PX):
     """(máscara bool de datos válidos a baja resolución, factor de reducción). Lee por teselas."""
+    # ── FÓRMULA: Factor de reducción de la máscara
+    #    f = ⌈lado mayor / lado_max⌉ ; tamaño reducido = ⌈tamaño / f⌉
     f = max(1, int(np.ceil(max(lector.ancho, lector.alto) / lado_max)))
     ancho_b, alto_b = -(-lector.ancho // f), -(-lector.alto // f)
     acum = np.zeros((alto_b, ancho_b), np.float32)
@@ -75,6 +84,8 @@ def _camino_mas_largo(esq):
     return camino[::-1]
 
 
+# ── FÓRMULA: Suavizado por media móvil
+#    p'_i = promedio de p en [i − ventana, i + ventana]; se conservan los extremos
 def _suavizar(p, ventana):
     if len(p) < 2 * ventana + 1:
         return p
@@ -85,6 +96,7 @@ def _suavizar(p, ventana):
     return s
 
 
+# ▸ FUNCIÓN: Adelgaza la franja, toma el camino más largo y lo suaviza.
 def eje_desde_mascara(valido, f=1, tolerancia_px=2.0):
     """Vértices (x, y) en píxeles de la máscara (coordenadas de la imagen original si se pasa el factor `f`)."""
     n, etq, est, _ = cv2.connectedComponentsWithStats(valido.astype(np.uint8), connectivity=8)
@@ -105,6 +117,8 @@ def eje_desde_mascara(valido, f=1, tolerancia_px=2.0):
     p = np.array([(x, y) for y, x in camino], dtype=float)
     p = _suavizar(p, ventana=max(3, len(p) // 80))
     # el esqueleto se queda a medio ancho del extremo: se prolonga siguiendo la tangente hasta salir de la franja
+    # ── FÓRMULA: Semiancho de la franja de la vía
+    #    semiancho = máx. de la distancia al borde a lo largo del camino
     semiancho = float(cv2.distanceTransform(comp.astype(np.uint8), cv2.DIST_L2, 5)[
         np.round(p[:, 1]).astype(int), np.round(p[:, 0]).astype(int)].max())
     p = _prolongar(_recortar_extremos(p, semiancho), comp) - PAD
@@ -118,9 +132,13 @@ def eje_desde_mascara(valido, f=1, tolerancia_px=2.0):
             aprox = aprox[::-1]
     elif aprox[0][1] > aprox[-1][1]:
         aprox = aprox[::-1]
+    # ── FÓRMULA: Vuelta a píxeles de la imagen original
+    #    X = (x + 0.5) · f  (centro del píxel reducido)
     return [((x + 0.5) * f, (y + 0.5) * f) for x, y in aprox]
 
 
+# ── FÓRMULA: Recorte de los ganchos en los extremos
+#    arco acumulado = Σ√(Δx² + Δy²); se conserva de 1.5·semiancho a (total − 1.5·semiancho)
 def _recortar_extremos(p, semiancho):
     """Quita ~1 semiancho en cada extremo: allí el esqueleto se curva hacia el borde (gancho) y no representa el eje."""
     arco = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
@@ -138,6 +156,8 @@ def _prolongar(p, comp, paso=1.0, max_pasos=400):
         n = np.hypot(*d)
         if n < 1e-9:
             continue
+        # ── FÓRMULA: Vector unitario para prolongar el eje
+        #    q_siguiente = q + paso · d/|d|
         d = d / n
         q, extra = (p[0] if ini else p[-1]).copy(), []
         for _ in range(max_pasos):
@@ -152,6 +172,7 @@ def _prolongar(p, comp, paso=1.0, max_pasos=400):
     return p
 
 
+# ▸ FUNCIÓN: Función principal; devuelve los vértices del eje.
 def eje_automatico(lector, tolerancia_m=0.15):
     """Eje (lista de (x, y) en píxeles del ortomosaico) deducido de la forma de los datos del `lector`."""
     valido, f = mascara_datos(lector)

@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_fichas.py
+# QUÉ HACE: Lógica de la pestaña Fichas.
+# USA     : logica_comun.py, logica_fichas.py, logica_importacion.py, logica_roi.py, ui/presentadores/base.py,
+#           ui/presentadores/informe.py
+# LO USAN : ui/vista_fichas.py, tests/test_ui_presentadores.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_fichas.py
 ===========
@@ -31,6 +38,7 @@ COLUMNAS_PATOLOGIA = (("id", "Id", 40), ("codigo", "Código", 70), ("progresiva_
                       ("medida", "Medida", 190))
 
 
+# ▸ CLASE: Controlador de las fichas de campo.
 class PresentadorFichas:
     def __init__(self, ctx):
         self.ctx = ctx

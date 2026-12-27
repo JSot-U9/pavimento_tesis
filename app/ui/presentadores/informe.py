@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/informe.py
+# QUÉ HACE: Convierte el informe de importación en algo que la interfaz puede mostrar.
+# LO USAN : ui/presentadores/p_fichas.py, ui/presentadores/p_roi.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 informe.py
 ==========
@@ -8,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import List, Tuple
 
 
+# ▸ CLASE: Resume cambios, errores y si se puede confirmar.
 @dataclass
 class InformeImportacion:
     titulo: str

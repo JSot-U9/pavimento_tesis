@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_deteccion_bd.py
+# QUÉ HACE: Pruebas automáticas del flujo completo CSV → base de datos → análisis. Se ejecutan con pytest.
+# USA     : basedatos.py, logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_importacion.py,
+#           logica_roi.py, logica_tramos.py, modelos.py, nucleo/estructuras.py, nucleo/parametros.py y 1 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """De punta a punta: CSV de ROI -> BD -> análisis -> detecciones guardadas -> consultas."""
 import threading
 

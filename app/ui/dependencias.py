@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/dependencias.py
+# QUÉ HACE: Reacción de la interfaz cuando una operación falla porque falta una librería.
+# USA     : entorno.py, entorno_gui.py
+# LO USAN : ui/ventana_principal.py, ui/vista_tramos.py, tests/test_ui_entorno.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 dependencias.py (ui)
 ====================
@@ -9,6 +15,7 @@ from tkinter import messagebox
 from app import entorno, entorno_gui
 
 
+# ▸ FUNCIÓN: Ofrece instalarla si el resultado indica que falta.
 def gestionar(padre, resultado, titulo="Falta una librería") -> bool:
     """Si `resultado` (Resultado de un presentador) falló por librerías faltantes, ofrece instalarlas.
 
@@ -37,6 +44,7 @@ def gestionar(padre, resultado, titulo="Falta una librería") -> bool:
     return True
 
 
+# ▸ FUNCIÓN: Abre una copia nueva del programa y cierra la actual.
 def reiniciar(padre):
     """Abre una copia nueva del programa y cierra la ventana actual."""
     entorno.reiniciar()

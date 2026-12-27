@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_geo_eje.py
+# QUÉ HACE: Pruebas automáticas de la transformación geográfica y el eje de vía. Se ejecutan con pytest.
+# USA     : nucleo/eje_via.py, nucleo/geo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import numpy as np
 import pytest
 

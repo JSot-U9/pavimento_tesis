@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_pipeline.py
+# QUÉ HACE: Pruebas automáticas del análisis por teselas. Se ejecutan con pytest.
+# USA     : nucleo/estructuras.py, nucleo/lectura.py, nucleo/parametros.py, nucleo/pipeline.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import threading
 
 import numpy as np

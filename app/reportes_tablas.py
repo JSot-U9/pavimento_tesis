@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/reportes_tablas.py
+# QUÉ HACE: Fuente única de las tablas de los reportes: columnas, filas y formato, iguales en PDF, XLSX y pantalla.
+# USA     : nucleo/estructuras.py
+# LO USAN : logica_reportes.py, reportes_pdf.py, reportes_xlsx.py, tests/test_comparacion.py, tests/test_reportes.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 reportes_tablas.py
 ==================
@@ -142,6 +148,7 @@ def _p(m):
     return m["valor"], ic[0], ic[1]
 
 
+# ▸ FUNCIÓN: Filas de la tabla pedida por nombre.
 def filas_tabla(datos, nombre):
     """Filas (dicts) de la tabla `nombre`. Lista vacía si la sección no existe (omitida o sin datos)."""
     v = datos["validacion"]
@@ -330,6 +337,7 @@ def filas_metodos(datos, nombre):
     return out
 
 
+# ▸ FUNCIÓN: Definición de columnas de una tabla.
 def columnas(datos, nombre):
     """Columnas de la tabla; `medidas` añade las avanzadas solo si está activada la estadística avanzada."""
     cols = list(COLUMNAS[nombre])
@@ -338,6 +346,7 @@ def columnas(datos, nombre):
     return cols
 
 
+# ▸ FUNCIÓN: Convierte un valor a texto según su formato.
 def formatear(v, fmt):
     """Texto para PDF/pantalla: n/d para None; decimales según el formato."""
     if v is None or v == "":

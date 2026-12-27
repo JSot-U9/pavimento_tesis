@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_tramos_fichas.py
+# QUÉ HACE: Pruebas automáticas de los tramos y las fichas. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_configuracion.py, logica_fichas.py, logica_roi.py, logica_tramos.py,
+#           nucleo/parametros.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import pytest
 
 from app import logica_configuracion as cfg

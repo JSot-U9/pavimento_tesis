@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/errores.py
+# QUÉ HACE: Traduce excepciones técnicas a mensajes comprensibles para la persona usuaria.
+# USA     : logica_comun.py
+# LO USAN : ui/ventana_principal.py, main.py, tests/test_respaldo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 errores.py
 ==========
@@ -21,6 +27,7 @@ def _nombre(e):
     return f"{type(e).__module__}.{type(e).__name__}"
 
 
+# ▸ FUNCIÓN: Devuelve título, mensaje y detalle para cualquier excepción.
 def describir(exc, ruta_log=None):
     detalle = f"{_nombre(exc)}: {exc}"
     donde = f" Detalles técnicos en el archivo de registro: {ruta_log}" if ruta_log else ""

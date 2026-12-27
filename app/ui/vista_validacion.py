@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_validacion.py
+# QUÉ HACE: Pestaña Validación: validar, referencias geométricas y calibración.
+# USA     : graficos.py, ui/presentadores/formularios.py, ui/presentadores/p_calibracion.py,
+#           ui/presentadores/p_validacion.py, ui/widget_figura.py, ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_validacion.py
 ===================
@@ -24,6 +31,7 @@ from app.ui.widgets import Banner, FormularioEsquema, TablaTreeview
 SONDEO_MS = 100
 
 
+# ▸ CLASE: Pantalla; usa p_validacion.py y p_calibracion.py.
 class VistaValidacion(ttk.Frame):
     def __init__(self, master, ctx, gestor_calculos=None):
         super().__init__(master, padding=4)
@@ -74,6 +82,7 @@ class VistaValidacion(ttk.Frame):
         self.banner_adv.ajustar_ancho(900)
         return f
 
+    # ▸ FUNCIÓN: Ejecuta la validación contra campo.
     def validar(self):
         self.form.limpiar_errores()
         r = self.pv.ejecutar(self.ctx.tramo_id, self.form.leer())
@@ -203,6 +212,7 @@ class VistaValidacion(ttk.Frame):
         filas = [(n, ("☑" if n in self._sel_params else "☐",) + tuple(v[1:])) for n, v in self.pc.filas_parametros()]
         self.t_params.cargar(filas)
 
+    # ▸ FUNCIÓN: Inicia la búsqueda de parámetros.
     def calibrar(self):
         r = self.pc.iniciar(self.ctx.tramo_id, sorted(self._sel_params), self.objetivo.get(), self.pasadas.get(),
                             self.evals.get())

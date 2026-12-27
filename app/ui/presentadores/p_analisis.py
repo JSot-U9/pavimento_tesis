@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_analisis.py
+# QUÉ HACE: Lógica de la pestaña Análisis: alcance, parámetros, ejecución y resultados.
+# USA     : logica_comun.py, logica_configuracion.py, logica_deteccion.py, logica_roi.py, nucleo/estructuras.py,
+#           nucleo/parametros.py, nucleo/pipeline.py, tareas.py, ui/presentadores/base.py
+# LO USAN : ui/vista_analisis.py, tests/test_ui_presentadores.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_analisis.py
 =============
@@ -122,6 +129,7 @@ def normalizar_region(region, ancho, alto, minimo=8):
     return (x0, y0, x1, y1)
 
 
+# ▸ CLASE: Controlador de la pantalla.
 class PresentadorAnalisis:
     def __init__(self, ctx, gestor: Optional[GestorTareas] = None):
         self.ctx = ctx
@@ -194,6 +202,7 @@ class PresentadorAnalisis:
     def ocupado(self):
         return self.gestor.ocupado
 
+    # ▸ FUNCIÓN: Prepara los trabajos según el alcance elegido.
     def construir_trabajos(self, tramo_id, alcance, roi_id=None, region=None, rol=None, tramo: dict = None):
         """Prepara los Trabajo (hilo principal: lee la BD). Devuelve Resultado(datos=[Trabajo])."""
         def _f():
@@ -220,6 +229,7 @@ class PresentadorAnalisis:
             raise ErrorValidacion({"alcance": f"alcance desconocido '{alcance}'"})
         return proteger(_f)
 
+    # ▸ FUNCIÓN: Envía los trabajos al hilo de tareas.py.
     def iniciar(self, tramo_id, alcance, **kw) -> Resultado:
         if self.gestor.ocupado:
             return Resultado(False, errores={"": "Ya hay un análisis en curso"}, mensaje="Ya hay un análisis en curso")
@@ -237,6 +247,7 @@ class PresentadorAnalisis:
     def cancelar(self):
         self.gestor.cancelar()
 
+    # ▸ FUNCIÓN: Recibe mensajes del hilo y guarda los resultados.
     # ---------------------------------------------------------------- sondeo (la vista lo llama con after)
     def sondear(self) -> List[tuple]:
         """Procesa los mensajes del hilo. TODA escritura en la BD ocurre aquí (hilo principal).

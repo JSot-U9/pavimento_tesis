@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_tramos.py
+# QUÉ HACE: Tramos (Ficha 1), su ortomosaico, la escala y el eje de vía.
+# USA     : basedatos.py, logica_comun.py, modelos.py, nucleo/eje_automatico.py, nucleo/eje_via.py,
+#           nucleo/estructuras.py, nucleo/geo.py, nucleo/lectura.py, nucleo/metadatos_dron.py
+# LO USAN : logica_automatico.py, logica_deteccion.py, logica_estadistica.py, logica_exportacion.py,
+#           logica_fichas.py, logica_importacion.py, logica_reportes.py, logica_roi.py, logica_tutorial.py,
+#           logica_validacion.py y 26 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_tramos.py
 ================
@@ -52,11 +61,14 @@ def _coherencia(d, actual=None):
     if ini is not None and fin is not None:
         if fin <= ini:
             raise ErrorValidacion({"progresiva_fin_m": "debe ser mayor que la progresiva inicial"})
+        # ── FÓRMULA: Coherencia de progresivas y longitud
+        #    |(fin − inicio) − longitud| > 1 % de la longitud ⇒ advertencia
         if lon is not None and abs((fin - ini) - lon) > 0.01 * lon:
             adv.append(f"la longitud ({lon:g} m) difiere de progresiva final - inicial ({fin - ini:g} m) en más de 1 %")
     return adv
 
 
+# ▸ FUNCIÓN: Alta de un tramo.
 def crear_tramo(datos):
     d = validar(datos, CAMPOS_TRAMO)
     adv = _coherencia(d)
@@ -106,6 +118,7 @@ def resumen_tramo(tramo):
         return _resumen(s, _resolver(s, tramo))
 
 
+# ▸ FUNCIÓN: Borra el tramo y todo lo que depende de él.
 def eliminar_tramo(tramo, confirmar=False):
     """Elimina el tramo y TODO lo que depende de él. Sin confirmar=True solo se permite si está vacío."""
     with basedatos.nueva_sesion() as s:
@@ -124,6 +137,7 @@ def transformacion_de(t):
     return Transformacion(*tr) if tr else None
 
 
+# ▸ FUNCIÓN: Abre la imagen sin cargarla entera y guarda tamaño, escala y georreferencia.
 def asignar_ortomosaico(tramo, ruta, gsd_cm=None, transformacion=None, epsg=None):
     """Abre el ortomosaico (sin cargarlo entero) y guarda tamaño, resolución y georreferenciación.
 
@@ -176,6 +190,7 @@ def informacion_foto(ruta):
     return {**meta.a_dict(), "texto": metadatos_dron.texto_estimacion(meta)}
 
 
+# ▸ FUNCIÓN: Cambia la escala (cm/px) y advierte lo que queda desactualizado.
 def fijar_gsd(tramo, gsd_cm):
     """Cambia la resolución (cm/px) del tramo. No toca los píxeles de las ROI ni del eje; lo que depende de la escala
     (áreas, longitudes y progresivas ya calculadas) hay que recalcularlo, y se avisa."""
@@ -194,6 +209,8 @@ def fijar_gsd(tramo, gsd_cm):
         t.gsd_cm = g
         s.flush()
         adv = []
+        # ── FÓRMULA: Cambio relativo de escala
+        #    |anterior − nuevo| / anterior > 1e−6
         if anterior and abs(anterior - g) / anterior > 1e-6 and n_ejec:
             adv.append(f"hay {n_ejec} análisis hechos con {anterior:g} cm/px: sus longitudes y áreas no corresponden a la "
                        f"nueva escala; vuelva a analizar. Las progresivas de las ROI ya creadas tampoco se recalculan")
@@ -222,6 +239,7 @@ def _validar_vertices(v):
     return pts
 
 
+# ▸ FUNCIÓN: Guarda un eje nuevo conservando el historial.
 def definir_eje(tramo, vertices, sistema="px", progresiva_inicial_m=None, origen="manual"):
     """Guarda un eje nuevo (se conserva el historial). sistema = 'px' o 'geo' (coordenadas del mapa)."""
     pts = _validar_vertices(vertices)
@@ -252,6 +270,7 @@ def definir_eje(tramo, vertices, sistema="px", progresiva_inicial_m=None, origen
         return {**e.a_dict(), "advertencias": adv}
 
 
+# ▸ FUNCIÓN: Deduce el eje a partir de la forma de la imagen.
 def eje_automatico(tramo, progresiva_inicial_m=None):
     """Deduce el eje de la forma de los datos del ortomosaico (corredor de la vía) y lo guarda (origen 'automatico').
 
@@ -282,6 +301,7 @@ def obtener_eje(tramo):
         return e.a_dict() if e else None
 
 
+# ▸ FUNCIÓN: Devuelve el eje como objeto del núcleo (EjeVia).
 def eje_nucleo(tramo, ventana_m=4.0):
     """Eje vigente como objeto del núcleo (EjeVia) o None. Para logica_deteccion."""
     with basedatos.nueva_sesion() as s:

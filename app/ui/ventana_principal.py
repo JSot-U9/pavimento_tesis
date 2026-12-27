@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/ventana_principal.py
+# QUÉ HACE: Ventana principal: menú, tramo activo, pestañas y barra de estado. Reúne todas las vistas.
+# USA     : ejemplo_taray.py, entorno_gui.py, errores.py, logica_tutorial.py, ui/dependencias.py,
+#           ui/dialogo_tutorial.py, ui/estilos.py, ui/panel_tutorial.py, ui/presentadores/base.py,
+#           ui/presentadores/p_tramos.py y 8 más
+# LO USAN : main.py, scripts/captura_pantallas.py, scripts/captura_tutorial_real.py, tests/test_respaldo.py,
+#           tests/test_tutorial.py, tests/test_ui_f5.py, tests/test_ui_f6.py, tests/test_ui_humo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 ventana_principal.py
 ====================
@@ -14,7 +23,7 @@ import traceback
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
 
-from app import logica_tutorial
+from app import ejemplo_taray, logica_tutorial
 from app.ui.presentadores.p_tutorial import debe_ofrecer, recordar_no_preguntar
 from app.ui.dialogo_tutorial import DialogoOfertaTutorial
 from app.ui import estilos
@@ -34,6 +43,7 @@ log = logging.getLogger("pavimento.ui")
 TITULO = "Detección de deterioros en pavimentos flexibles"
 
 
+# ▸ CLASE: Crea las pestañas y las conecta con un Contexto compartido.
 class VentanaPrincipal(tk.Tk):
     def __init__(self, ruta_bd="", abrir_bd: Optional[Callable[[str], str]] = None, gestor=None, geometria="1360x820",
                  gestor_calculos=None, gestor_reportes=None, gestor_metodos=None):
@@ -68,7 +78,7 @@ class VentanaPrincipal(tk.Tk):
         a.add_command(label="Salir", command=self.cerrar)
         m.add_cascade(label="Archivo", menu=a)
         h = tk.Menu(m, tearoff=False)
-        h.add_command(label="Tutorial guiado con datos de ejemplo…", command=self.iniciar_tutorial)
+        h.add_command(label="Tutorial guiado (Tramo 3 Taray)…", command=self.iniciar_tutorial)
         h.add_command(label="Salir del tutorial", command=self.salir_tutorial, state="disabled")
         h.add_separator()
         h.add_command(label="Comprobar instalación…", command=self.comprobar_instalacion)
@@ -141,6 +151,7 @@ class VentanaPrincipal(tk.Tk):
     def _ocupado(self):
         return self.v_analisis.pres.ocupado or self.v_validacion.pc.ocupado or self.v_reportes.pres.ocupado or self.v_metodos.pres.ocupado
 
+    # ▸ FUNCIÓN: Lanza el análisis de las secciones creadas desde una imagen.
     def analizar_secciones(self, tramo_id):
         self.ctx.fijar_tramo(tramo_id)
         self.nb.select(self.v_analisis)
@@ -150,6 +161,7 @@ class VentanaPrincipal(tk.Tk):
         self.nb.select(self.v_analisis)
         self.v_analisis.ir_a_visor(modo)
 
+    # ▸ FUNCIÓN: Abre otra base de datos.
     # ---------------------------------------------------------------- menú
     def cambiar_bd(self):
         if self._abrir_bd is None:
@@ -187,8 +199,9 @@ class VentanaPrincipal(tk.Tk):
     def _hay_bd_real(self):
         return bool(self.ruta_bd) and self.ruta_bd != ":memory:"
 
+    # ▸ FUNCIÓN: Cambia a la base de práctica y abre el tutorial.
     def iniciar_tutorial(self, confirmar=True):
-        """Abre la base de datos de PRÁCTICA (con el ejemplo sintético) y muestra el panel guiado. Los datos reales no
+        """Abre la base de datos de PRÁCTICA (con el ortomosaico de Taray) y muestra el panel guiado. Los datos reales no
         se tocan: al salir se vuelve a abrir la base de datos que estaba en uso."""
         if self.panel_tutorial is not None:
             return
@@ -202,7 +215,7 @@ class VentanaPrincipal(tk.Tk):
             return
         if confirmar and not messagebox.askyesno(
                 "Tutorial guiado",
-                "El tutorial usa una base de datos de PRÁCTICA con un ejemplo sintético; sus datos reales no se tocan y "
+                "El tutorial usa una base de datos de PRÁCTICA con el ortomosaico del Tramo 3 (Taray); sus datos reales no se tocan y "
                 "puede volver a ellos con «Salir del tutorial».\n\n¿Iniciar el tutorial?", parent=self):
             return
         self._bd_real = self.ruta_bd
@@ -224,8 +237,21 @@ class VentanaPrincipal(tk.Tk):
         return eleccion
 
     def _abrir_tutorial(self, carpeta):
+        imagen = None
+        if ejemplo_taray.localizar() is None:
+            imagen = filedialog.askopenfilename(
+                parent=self, title=f"Seleccione {ejemplo_taray.NOMBRE_IMAGEN} (o su parte .7z.001)",
+                filetypes=[("Ortomosaico de Taray", "*.tif *.tiff *.001 *.7z"), ("Todos", "*.*")]) or None
+            if imagen is None:
+                self._restaurar_bd_real()
+                return
         try:
-            self._rutas_tut = logica_tutorial.preparar(carpeta)
+            self.configure(cursor="watch")           # descomprimir las partes .7z tarda unos segundos
+            self.update_idletasks()
+            try:
+                self._rutas_tut = logica_tutorial.preparar(carpeta, imagen)
+            finally:
+                self.configure(cursor="")
             self.ruta_bd = self._abrir_bd(self._rutas_tut["bd"])
         except Exception as e:                       # noqa: BLE001 - volver a la BD real y avisar
             log.error("No se pudo preparar el tutorial", exc_info=True)
@@ -238,13 +264,13 @@ class VentanaPrincipal(tk.Tk):
         self._estado_bd()
         self.title(f"{TITULO} — MODO TUTORIAL")
         self._menu_ayuda.entryconfigure("Salir del tutorial", state="normal")
-        self._menu_ayuda.entryconfigure("Tutorial guiado con datos de ejemplo…", state="disabled")
+        self._menu_ayuda.entryconfigure("Tutorial guiado (Tramo 3 Taray)…", state="disabled")
         self.btn_tutorial.state(["disabled"])
         vr = self.v_reportes
         vr.v_carpeta.set(self._rutas_tut["reportes"])
         vr.v_autor.set("Estudiante (tutorial)")
         vr.v_inst.set("UNSAAC")
-        pres = PresentadorTutorial(self.ctx, carpeta, self._acciones_tutorial())
+        pres = PresentadorTutorial(self.ctx, carpeta, self._acciones_tutorial(), self._rutas_tut)
         self.panel_tutorial = PanelTutorial(self, pres, self._tutorial_paso, self._tutorial_hacer, self.salir_tutorial,
                                             self.reiniciar_tutorial, self._ocupado)
         self.panel_tutorial.pack(side="right", fill="y", before=self.nb, padx=(0, 6), pady=6)
@@ -278,7 +304,7 @@ class VentanaPrincipal(tk.Tk):
         self._restaurar_bd_real()
         self._bd_real = None
         self._menu_ayuda.entryconfigure("Salir del tutorial", state="disabled")
-        self._menu_ayuda.entryconfigure("Tutorial guiado con datos de ejemplo…", state="normal")
+        self._menu_ayuda.entryconfigure("Tutorial guiado (Tramo 3 Taray)…", state="normal")
         self.btn_tutorial.state(["!disabled"])
 
     def reiniciar_tutorial(self, confirmar=True):
@@ -331,7 +357,7 @@ class VentanaPrincipal(tk.Tk):
             vt = self.v_tramos
             self.nb.select(vt)
             vt.ruta.set(R()["ortomosaico"])
-            vt.gsd.set("0.5")
+            vt.gsd.set("")                                   # el GeoTIFF trae la resolución
             self.update_idletasks()
             vt.asignar()
 
@@ -380,6 +406,7 @@ class VentanaPrincipal(tk.Tk):
                 "importar_rois": importar_rois, "asignar_roles": asignar_roles, "analizar": analizar, "validar": validar,
                 "comparar": comparar, "reportes": reportes}
 
+    # ▸ FUNCIÓN: Cierra hilos y ventana de forma ordenada.
     # ---------------------------------------------------------------- cierre y errores
     def cerrar(self):
         if self._ocupado() and not messagebox.askyesno(

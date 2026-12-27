@@ -1,3 +1,7 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_capas.py
+# QUÉ HACE: Pruebas automáticas de la separación de capas (quién puede importar a quién). Se ejecutan con pytest.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Reglas de capas de la F4: las vistas no importan modelos ni sesiones; solo llaman a logica_*."""
 import ast
 import os

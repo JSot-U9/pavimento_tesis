@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_entorno.py
+# QUÉ HACE: Pruebas automáticas de la interfaz ante librerías faltantes. Se ejecutan con pytest.
+# USA     : entorno.py, entorno_gui.py, ui/dependencias.py, ui/presentadores/base.py, tests/test_ui_humo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Interfaz ante librerías faltantes: ofrecer instalar, reiniciar, diálogo de estado (Tk real; se omite sin pantalla)."""
 import pytest
 

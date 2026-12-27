@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/calzada.py
+# QUÉ HACE: Máscara automática de asfalto: excluye marcas viales, vehículos, sombras y suelo.
+# LO USAN : logica_deteccion.py, nucleo/calidad.py, nucleo/pipeline.py, tests/test_dron.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 calzada.py
 ==========
@@ -29,8 +34,11 @@ MIN_PIXELES_REFERENCIA = 2000        # menos píxeles grises que esto: no hay re
 MAX_MARGEN_PX = 15
 
 
+# ▸ FUNCIÓN: Separa luminosidad y color de la imagen.
 def luminancia_croma(rgb):
     """(L, croma) como float32. L en la escala 0-255 de OpenCV (L* x 2.55); croma = hipot(a*, b*) en esa misma escala."""
+    # ── FÓRMULA: Luminancia y croma (CIELAB de OpenCV)
+    #    croma = √((a − 128)² + (b − 128)²)
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
     lab = cv2.GaussianBlur(lab, (0, 0), 1.0)         # el JPEG submuestrea el croma: se suaviza para no tener ruido
     L = lab[..., 0].astype(np.float32)
@@ -38,6 +46,7 @@ def luminancia_croma(rgb):
     return L, croma
 
 
+# ▸ CLASE: Obtiene la luminosidad típica del asfalto de toda la región.
 class AcumuladorReferencia:
     """Histograma de L de los píxeles grises (croma bajo) de toda la región, acumulado tesela a tesela."""
 
@@ -58,6 +67,8 @@ class AcumuladorReferencia:
         n = int(self.hist.sum())
         if n < MIN_PIXELES_REFERENCIA:
             return None
+        # ── FÓRMULA: Mediana de L obtenida del histograma
+        #    primer L cuya frecuencia acumulada llega a n/2
         return float(np.searchsorted(np.cumsum(self.hist), n / 2.0))
 
 
@@ -66,16 +77,22 @@ def _abrir(mascara, lado):
     return cv2.morphologyEx(mascara.astype(np.uint8), cv2.MORPH_OPEN, np.ones((lado, lado), np.uint8)) > 0
 
 
+# ▸ FUNCIÓN: True donde el píxel es asfalto analizable.
 def mascara_calzada(rgb, p, ref_L):
     """True = píxel de asfalto analizable. `ref_L`: luminancia mediana del asfalto (None = solo criterio de croma)."""
     L, croma = luminancia_croma(rgb)
     excluido = _abrir(croma > p.calzada_croma_max, 3)
     if ref_L is not None:
         # solo AREAS claras u oscuras (marca, vehículo, sombra): una grieta oscura y delgada no debe borrarse a sí misma
+        # ── FÓRMULA: Exclusión de zonas muy claras o muy oscuras
+        #    claro: L > L_ref + dL_claro ;  oscuro: L < L_ref − dL_oscuro
+        #    lado mínimo (px) = calzada_ancho_min_m / gsd_m
         lado = max(3, int(round(p.calzada_ancho_min_m / p.gsd_m)))
         excluido |= _abrir(L > ref_L + p.calzada_dL_claro, lado)
         excluido |= _abrir(L < ref_L - p.calzada_dL_oscuro, lado)
     excluido = excluido.astype(np.uint8)
+    # ── FÓRMULA: Margen de seguridad alrededor de lo excluido (px)
+    #    margen = calzada_margen_m / gsd_m, entre 0 y MAX_MARGEN_PX
     margen = int(np.clip(round(p.calzada_margen_m / p.gsd_m), 0, MAX_MARGEN_PX))
     if margen > 0:
         k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * margen + 1, 2 * margen + 1))
@@ -83,6 +100,7 @@ def mascara_calzada(rgb, p, ref_L):
     return excluido == 0
 
 
+# ▸ CLASE: Limita el análisis al interior de una ROI poligonal.
 class MascaraPoligono:
     """Máscara (por ventanas) de un polígono en píxeles del ortomosaico: 255 dentro, 0 fuera.
 

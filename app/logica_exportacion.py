@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_exportacion.py
+# QUÉ HACE: Exporta a QGIS las capas de detecciones, ROI y eje (GeoPackage o GeoJSON).
+# USA     : crs.py, geovector.py, logica_comun.py, logica_deteccion.py, logica_reportes.py, logica_roi.py,
+#           logica_tramos.py, logica_validacion.py
+# LO USAN : ui/presentadores/p_reportes.py, tests/test_exportacion.py, tests/test_respaldo.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_exportacion.py
 =====================
@@ -68,6 +75,8 @@ TIPO_GEOM = {"detecciones": "GEOMETRY", "roi": "POLYGON", "eje_via": "LINESTRING
 
 
 # ===================================================================================== CRS
+# ── FÓRMULA: Meridiano central de la zona UTM (usado en el WKT)
+#    λ0 = zona · 6 − 183  (grados)
 def _wkt_utm(epsg):
     zona, sur = zona_utm(epsg)
     nombre = f"WGS 84 / UTM zone {zona}{'S' if sur else 'N'}"
@@ -173,6 +182,7 @@ def blob_gpkg(geom, srs_id) -> bytes:
             + struct.pack("<dddd", min(xs), max(xs), min(ys), max(ys)) + wkb(geom))
 
 
+# ▸ FUNCIÓN: Construye la estructura SQLite de un GeoPackage.
 def _crear_gpkg(ruta, capas, srs_id):
     """Escribe el GPKG. `capas` = {nombre: {'tipo_geom', 'atributos': [(col, tipo)], 'filas': [(geom, {col: valor})]}}."""
     con = sqlite3.connect(ruta)
@@ -295,12 +305,15 @@ def _capa_eje(t, fxy):
     if len(v) < 2:
         return []
     gsd = (t["gsd_cm"] or 0) / 100.0
+    # ── FÓRMULA: Longitud del eje (m)
+    #    L = Σ √(Δx² + Δy²) · gsd_m
     long_m = sum(((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in zip(v, v[1:])) * gsd if gsd else None
     return [({"tipo": "LineString", "coords": [fxy(x, y) for x, y in v]},
              {"tramo": t["codigo"], "progresiva_inicial_m": eje["progresiva_inicial_m"], "longitud_m": long_m,
               "origen": eje["origen"], "n_vertices": len(v)})]
 
 
+# ▸ FUNCIÓN: Lee la base y arma las capas en el sistema de coordenadas pedido.
 def preparar_capas(tramo, ejecucion_ids=None, metodo="actual", rol="prueba", capas=CAPAS, solo_conteo=False,
                    epsg_salida=None, permitir_pixeles=False):
     """Lee la BD y devuelve {'capas': {nombre: {...filas...}}, 'srs_id', 'geografico', 'advertencias', 'tramo', 'ids'}."""
@@ -348,6 +361,7 @@ def preparar_capas(tramo, ejecucion_ids=None, metodo="actual", rol="prueba", cap
 
 
 # ===================================================================================== GPKG / GeoJSON
+# ▸ FUNCIÓN: Escribe el GeoPackage y lo verifica releyéndolo.
 def exportar_gpkg(tramo, ruta, sobrescribir=False, **opciones):
     """Escribe el GeoPackage y lo verifica releyéndolo. `opciones`: las de `preparar_capas`."""
     prep = preparar_capas(tramo, **opciones)
@@ -425,6 +439,7 @@ def _redondeo(c, nd):
     return [_redondeo(x, nd) for x in c]
 
 
+# ▸ FUNCIÓN: Escribe un archivo GeoJSON por capa.
 def exportar_geojson(tramo, carpeta, sobrescribir=False, **opciones):
     """Un .geojson por capa. CRS = el de salida (miembro `crs` 'urn:ogc:def:crs:EPSG::N', salvo 4326)."""
     prep = preparar_capas(tramo, **opciones)
@@ -473,6 +488,7 @@ def _json_val(v, tipo):
     return str(v)
 
 
+# ▸ FUNCIÓN: Punto de entrada según el formato.
 def exportar(tramo, destino, formato="gpkg", **opciones):
     """`formato`: 'gpkg' (destino = archivo .gpkg) o 'geojson' (destino = carpeta)."""
     if formato == "gpkg":

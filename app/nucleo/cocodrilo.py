@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/cocodrilo.py
+# QUÉ HACE: Detección de piel de cocodrilo: celdas pequeñas rodeadas de grietas, agrupadas en zonas.
+# USA     : nucleo/estructuras.py, nucleo/medidas.py, nucleo/preprocesado.py
+# LO USAN : nucleo/pipeline.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 cocodrilo.py
 ============
@@ -21,11 +27,14 @@ from app.nucleo.medidas import longitud_esqueleto_px
 from app.nucleo.preprocesado import impar
 
 
+# ▸ FUNCIÓN: Identifica las celdas válidas.
 def _celdas(cerrada, gsd_m, p):
     """Etiqueta las regiones libres de grieta y devuelve (ids_celdas, etiquetas, centroides, areas_m2)."""
     H, W = cerrada.shape
     libre = (cerrada == 0).astype(np.uint8)
     n, lab, st, cent = cv2.connectedComponentsWithStats(libre, connectivity=4)
+    # ── FÓRMULA: Área de cada celda y criterio para aceptarla
+    #    A = píxeles · gsd² ;  celda válida si celda_min ≤ A ≤ celda_max y no toca el borde de la ventana
     area = st[:, cv2.CC_STAT_AREA] * gsd_m ** 2
     toca_borde = ((st[:, cv2.CC_STAT_LEFT] == 0) | (st[:, cv2.CC_STAT_TOP] == 0) |
                   (st[:, cv2.CC_STAT_LEFT] + st[:, cv2.CC_STAT_WIDTH] >= W) |
@@ -50,6 +59,8 @@ def _mascara_exclusion(shape, nz, zlab, zst, zona_de_celda, gsd_m, p):
             mascara |= zlab == j
     # las grietas que bordean la zona (anillo exterior de celdas) también son piel de cocodrilo:
     # se dilata la zona en la distancia de unión de celdas para incluirlas
+    # ── FÓRMULA: Radio de dilatación de la zona (px)
+    #    r = celda_union_m / gsd_m / 2
     r = max(1, int(round(p.celda_union_m / gsd_m / 2)))
     return cv2.dilate(mascara.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0
 
@@ -59,6 +70,9 @@ def _deteccion_de_zona(j, zlab, zst, area, ids, sel, cerrada, esqueleto, gsd_m, 
     x, y, w, h = (int(zst[j, c]) for c in (cv2.CC_STAT_LEFT, cv2.CC_STAT_TOP,
                                            cv2.CC_STAT_WIDTH, cv2.CC_STAT_HEIGHT))
     zmask = zlab[y:y + h, x:x + w] == j
+    # ── FÓRMULA: Densidad del patrón y longitud representativa de grietas
+    #    densidad (%) = 100 · píxeles de grieta / píxeles de la zona (el 100 se aplica al crear la detección)
+    #    L (m) = longitud del esqueleto dentro de la zona (px) · gsd_m
     densidad = float((cerrada[y:y + h, x:x + w][zmask] > 0).mean())
     long_m = longitud_esqueleto_px(esqueleto[y:y + h, x:x + w] & zmask) * gsd_m
     contornos, _ = cv2.findContours(zmask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -71,6 +85,7 @@ def _deteccion_de_zona(j, zlab, zst, area, ids, sel, cerrada, esqueleto, gsd_m, 
         geom_tipo="poligono", geom=[(int(px) + x + ox, int(py) + y + oy) for px, py in c[:, 0, :]])
 
 
+# ▸ FUNCIÓN: Función principal; devuelve detecciones y la máscara de zonas.
 def detectar_piel_cocodrilo(cerrada, esqueleto, gsd_m, p, origen=(0, 0), nucleo=None):
     """Devuelve (detecciones, mascara_zona). Coordenadas GLOBALES (se suma `origen`).
 
@@ -84,6 +99,8 @@ def detectar_piel_cocodrilo(cerrada, esqueleto, gsd_m, p, origen=(0, 0), nucleo=
     ids, ok, lab, cent, area = _celdas(cerrada, gsd_m, p)
     if ids.size == 0 or (nucleo is None and ids.size < p.celdas_min):
         return [], np.zeros((H, W), bool)
+    # ── FÓRMULA: Tamaño del kernel que une celdas vecinas en una zona (px)
+    #    k = celda_union_m / gsd_m (impar)
     k = impar(p.celda_union_m / gsd_m, 3, 61)
     zona = cv2.morphologyEx(ok[lab].astype(np.uint8), cv2.MORPH_CLOSE,
                             cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))

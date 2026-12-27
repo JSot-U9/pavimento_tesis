@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_ui_f6.py
+# QUÉ HACE: Pruebas automáticas de la pantalla de reportes. Se ejecutan con pytest.
+# USA     : basedatos.py, graficos.py, logica_deteccion.py, logica_reportes.py, logica_roi.py, logica_tramos.py,
+#           tareas.py, ui/dialogo_reporte.py, ui/presentadores/base.py, ui/presentadores/p_reportes.py y 5 más
+# LO USAN : tests/test_ui_f7.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F6 · UI: presentador de reportes/exportación/respaldo sin Tk y recorrido de humo con Tk real (omitido sin pantalla)."""
 import os
 

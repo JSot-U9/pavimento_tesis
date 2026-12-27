@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_deteccion.py
+# QUÉ HACE: Pruebas automáticas de la detección por tipo de deterioro. Se ejecutan con pytest.
+# USA     : nucleo/eje_via.py, nucleo/estructuras.py, nucleo/grietas.py, nucleo/lectura.py, nucleo/parametros.py,
+#           nucleo/pipeline.py, tests/conftest.py, tests/sintetico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Detección por tipo sobre las 5 ROI sintéticas conocidas + eje de vía con curva."""
 import pytest
 

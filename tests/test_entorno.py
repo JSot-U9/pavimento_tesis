@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_entorno.py
+# QUÉ HACE: Pruebas automáticas de la comprobación e instalación de librerías. Se ejecutan con pytest.
+# USA     : autoprueba.py, entorno.py, nucleo/estructuras.py, nucleo/lectura.py, ui/presentadores/base.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """Librerías faltantes: detección, instalación, mensajes y degradación elegante (sin pantalla salvo donde se indica)."""
 import os
 import re

@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/nucleo/calidad.py
+# QUÉ HACE: Define la calzada utilizable y evalúa la calidad de la imagen (nitidez, brillo, saturación, cobertura).
+# USA     : nucleo/calzada.py, nucleo/estructuras.py
+# LO USAN : logica_deteccion.py, nucleo/pipeline.py, tests/test_calidad.py, tests/test_caracteristicas.py,
+#           tests/test_sun.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 calidad.py
 ==========
@@ -22,12 +29,16 @@ from app.nucleo.estructuras import Calidad
 MAX_LADO_NITIDEZ = 2000          # recorte central máximo para medir la nitidez de cada tesela
 
 
+# ▸ FUNCIÓN: Marca los píxeles que se pueden analizar (sin vacíos ni vegetación).
 def mascara_valida(rgb, p, nodata_ext=None, mascara_via=None, ref_L=None):
     """Devuelve (valido, nodata): calzada utilizable (sin NoData, sin vegetación, dentro de la máscara).
 
     Con parámetros de versión >= 3 y `calzada_auto`, además se excluye lo que no es asfalto (ver calzada.py);
     `ref_L` es la luminancia mediana del asfalto de TODA la región (None = solo criterio de croma)."""
     r, g, b = (rgb[..., i].astype(np.int16) for i in range(3))
+    # ── FÓRMULA: Píxel sin datos y vegetación
+    #    sin datos: R = G = B = 0 (tras una apertura 5×5)
+    #    vegetación: índice de exceso de verde  ExG = 2G − R − B > exg_veg
     nodata = (r == 0) & (g == 0) & (b == 0)
     nodata = cv2.morphologyEx(nodata.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).astype(bool)
     if nodata_ext is not None:
@@ -47,6 +58,7 @@ def mascara_valida(rgb, p, nodata_ext=None, mascara_via=None, ref_L=None):
     return valido, nodata
 
 
+# ▸ CLASE: Acumula métricas tesela por tesela.
 @dataclass
 class AcumuladorCalidad:
     n_total: int = 0
@@ -66,6 +78,8 @@ class AcumuladorCalidad:
         if nv == 0:
             return
         gv = gris[valido]
+        # ── FÓRMULA: Acumulados de brillo y saturación
+        #    saturado si gris ≤ 5 o gris ≥ 250
         self.suma_brillo += float(gv.sum())
         self.n_saturado += int(((gv <= 5) | (gv >= 250)).sum())
         h, w = gris.shape
@@ -74,11 +88,20 @@ class AcumuladorCalidad:
         sub = gris[cy - hh:cy + hh, cx - ww:cx + ww]
         vs = valido[cy - hh:cy + hh, cx - ww:cx + ww]
         if vs.sum() > 100:
+            # ── FÓRMULA: Nitidez de una tesela
+            #    nitidez = varianza del Laplaciano sobre la calzada válida
             self.nitidez.append(float(cv2.Laplacian(sub, cv2.CV_64F)[vs].var()))
 
 
+# ▸ FUNCIÓN: Convierte lo acumulado en el informe "Adecuada / No adecuada".
 def consolidar(acum, p) -> Calidad:
     """Convierte el acumulado en un informe de calidad según los umbrales de Params."""
+    # ── FÓRMULA: Indicadores globales de calidad
+    #    nitidez   = mediana de las nitideces por tesela
+    #    brillo    = suma de grises válidos / n.º de píxeles válidos
+    #    saturación = saturados / válidos
+    #    cobertura (%) = 100 · (1 − sin_datos / total)
+    #    calzada útil (%) = 100 · válidos / total
     nitidez = float(np.median(acum.nitidez)) if acum.nitidez else 0.0
     brillo = acum.suma_brillo / acum.n_valido if acum.n_valido else 0.0
     sat = acum.n_saturado / acum.n_valido if acum.n_valido else 1.0

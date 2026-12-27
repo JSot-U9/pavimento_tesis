@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/rendimiento.py
+# QUÉ HACE: Mide tiempo y memoria RAM de un cálculo para comparar métodos.
+# LO USAN : logica_deteccion.py, tests/test_rendimiento.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 rendimiento.py
 ==============
@@ -20,6 +25,7 @@ import threading
 import time
 
 
+# ▸ FUNCIÓN: Memoria actual del proceso en MB.
 def rss_mb():
     """Memoria residente actual del proceso en MB, o None si no se puede medir en este sistema."""
     try:
@@ -47,6 +53,7 @@ def rss_mb():
     return None
 
 
+# ▸ CLASE: Bloque `with` que registra duración y pico de RAM.
 class MedidorPico:
     """Uso:  with MedidorPico() as m: ...trabajo...;  m.segundos, m.base_mb, m.pico_mb, m.adicional_mb."""
 
@@ -83,6 +90,8 @@ class MedidorPico:
             self.pico_mb = v
         return False
 
+    # ── FÓRMULA: Memoria adicional usada
+    #    adicional = máx(0, RAM pico − RAM inicial)  (MB)
     @property
     def adicional_mb(self):
         if self.base_mb is None or self.pico_mb is None:

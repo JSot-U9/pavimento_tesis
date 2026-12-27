@@ -1,3 +1,12 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/logica_deteccion.py
+# QUÉ HACE: Puente entre la base de datos y el núcleo de visión, en tres pasos: preparar, ejecutar y guardar.
+# USA     : basedatos.py, logica_comun.py, logica_configuracion.py, logica_roi.py, logica_tramos.py, modelos.py,
+#           nucleo/calidad.py, nucleo/calzada.py, nucleo/caracteristicas.py, nucleo/eje_via.py y 6 más
+# LO USAN : logica_calibracion.py, logica_comparacion.py, logica_estadistica.py, logica_exportacion.py,
+#           logica_reportes.py, logica_tutorial.py, logica_validacion.py, tareas.py, ui/presentadores/p_analisis.py,
+#           ui/presentadores/p_comparacion.py y 14 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 logica_deteccion.py
 ===================
@@ -69,6 +78,7 @@ class ResultadoTrabajo:
     ram: Optional[tuple] = None            # (base_mb, pico_mb, adicional_mb) medidos durante el análisis (F7)
 
 
+# ▸ FUNCIÓN: Paso 1 (hilo principal): lee la base y arma un Trabajo con datos simples.
 # ------------------------------------------------------------------------------------ 1. preparar
 def preparar_analisis(tramo, roi_id=None, region=None, metodo="actual", params=None, caracteristicas=True):
     """Arma el Trabajo. Sin `roi_id` ni `region` se analiza el ortomosaico completo."""
@@ -109,6 +119,7 @@ def preparar_analisis(tramo, roi_id=None, region=None, metodo="actual", params=N
                    caracteristicas=caracteristicas and alcance == "roi", poligono_px=poligono)
 
 
+# ▸ FUNCIÓN: Paso 2 (puede ir en otro hilo): llama a nucleo/pipeline.py; no toca la base.
 # ------------------------------------------------------------------------------------ 2. ejecutar
 def ejecutar_trabajo(trabajo, cancelar=None, progreso=None):
     """Corre el núcleo. NO toca la BD: se puede llamar desde un hilo. Lanza AnalisisCancelado si se cancela."""
@@ -158,6 +169,7 @@ def _roi_contenedora(rois, cx, cy):
     return min(mejores, key=lambda r: (r[5], r[0]))[0] if mejores else None
 
 
+# ▸ FUNCIÓN: Paso 3: guarda ejecución, detecciones y características.
 def guardar_resultado(trabajo, resultado):
     """Escribe la ejecución, sus detecciones y las características de la ROI. Hilo principal."""
     a = resultado.analisis
@@ -170,6 +182,8 @@ def guardar_resultado(trabajo, resultado):
         rois, area_roi = [], None
         if trabajo.roi_id is not None:
             r = s.get(ROI, trabajo.roi_id)
+            # ── FÓRMULA: Área de la ROI analizada (m²)
+            #    A = (x1 − x0) · (y1 − y0) · gsd²
             area_roi = (r.x1 - r.x0) * (r.y1 - r.y0) * trabajo.params.gsd_m ** 2
         else:
             rois = [(r.id, r.x0, r.y0, r.x1, r.y1, (r.x1 - r.x0) * (r.y1 - r.y0))
@@ -192,6 +206,8 @@ def guardar_resultado(trabajo, resultado):
             este = norte = None
             if tr is not None:
                 este, norte = (float(v) for v in tr.px_a_geo(d.cx, d.cy))
+            # ── FÓRMULA: Porcentaje de área afectada por detección
+            #    % = 100 · área de la detección / área de la ROI
             pct = None
             if area_roi:
                 pct = round(100.0 * d.area_m2 / area_roi, 3)
@@ -235,6 +251,7 @@ def registrar_incidencia(trabajo, estado, mensaje):
         return e.a_dict()
 
 
+# ▸ FUNCIÓN: Los tres pasos seguidos.
 # ------------------------------------------------------------------------------------ síncrono
 def analizar(tramo, roi_id=None, region=None, metodo="actual", params=None, cancelar=None, progreso=None):
     """Prepara, ejecuta y guarda. Si se cancela o falla, registra la incidencia y relanza la excepción."""
@@ -250,6 +267,7 @@ def analizar(tramo, roi_id=None, region=None, metodo="actual", params=None, canc
     return guardar_resultado(trabajo, res)
 
 
+# ▸ FUNCIÓN: Una ejecución por cada ROI.
 def analizar_rois(tramo, rol=None, tipo=None, metodo="actual", params=None, cancelar=None, progreso=None):
     """Una ejecución por ROI (opcionalmente solo las de un rol/tipo). Devuelve la lista de ejecuciones."""
     from app import logica_roi
@@ -300,6 +318,7 @@ def parametros_de_ejecucion(ejecucion_id):
     return Params.desde_dict(obtener_ejecucion(ejecucion_id)["params_json"])
 
 
+# ▸ FUNCIÓN: Detecciones guardadas, filtrables por tipo y ROI.
 def listar_detecciones(ejecucion_id, tipo=None, roi_id=None):
     with basedatos.nueva_sesion() as s:
         obtener(s, EjecucionAnalisis, ejecucion_id, "ejecución")

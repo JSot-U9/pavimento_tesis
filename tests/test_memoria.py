@@ -1,3 +1,7 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_memoria.py
+# QUÉ HACE: Pruebas automáticas del límite de memoria en vías largas. Se ejecutan con pytest.
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 Criterio de aceptación: un ortomosaico de 100 000 x 2 000 px se procesa sin superar ~2 GB de RAM.
 Es lento (minutos), por eso está marcado 'lento' y no corre con `pytest` a secas:  pytest -m lento

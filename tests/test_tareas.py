@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_tareas.py
+# QUÉ HACE: Pruebas automáticas del procesamiento en segundo plano. Se ejecutan con pytest.
+# USA     : nucleo/estructuras.py, tareas.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """app/tareas.py: hilo de trabajo + cola + cancelación (sin Tk ni BD)."""
 import ast
 import os

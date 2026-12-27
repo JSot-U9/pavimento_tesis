@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_comparacion.py
+# QUÉ HACE: Pestaña Métodos: compara 'actual' con 'sun'.
+# USA     : ui/presentadores/p_comparacion.py, ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_comparacion.py
 ====================
@@ -15,6 +21,7 @@ from app.ui.widgets import Banner, FrameDesplazable, TablaTreeview
 SONDEO_MS = 200
 
 
+# ▸ CLASE: Pantalla; la lógica está en presentadores/p_comparacion.py.
 class VistaComparacion(ttk.Frame):
     def __init__(self, master, ctx, gestor=None):
         super().__init__(master, padding=4)
@@ -86,6 +93,7 @@ class VistaComparacion(ttk.Frame):
             return
         self.mostrar(r.datos)
 
+    # ▸ FUNCIÓN: Analiza con ambos métodos y compara.
     def ejecutar(self):
         if not self._elegir():
             return

@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_respaldo.py
+# QUÉ HACE: Pruebas automáticas del respaldo, los errores y el arranque. Se ejecutan con pytest.
+# USA     : basedatos.py, errores.py, logica_comun.py, logica_configuracion.py, logica_exportacion.py,
+#           logica_reportes.py, logica_respaldo.py, logica_tramos.py, registro.py, ui/estilos.py y 3 más
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F6 · respaldo y restauración de la BD, mensajes de error claros, registro a archivo y arranque de main.py."""
 import errno
 import logging

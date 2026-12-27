@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_roi.py
+# QUÉ HACE: Lógica del panel de ROI.
+# USA     : logica_comun.py, logica_importacion.py, logica_roi.py, ui/presentadores/base.py,
+#           ui/presentadores/informe.py
+# LO USAN : ui/panel_roi.py, ui/vista_analisis.py, scripts/captura_pantallas.py, tests/test_ui_presentadores.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_roi.py
 ========
@@ -13,6 +20,7 @@ COLUMNAS = (("codigo", "ROI", 60), ("tipo_campo", "Tipo", 95), ("rol", "Rol", 85
 ETIQUETA_ROL = {"calibracion": "calibración", "prueba": "prueba", "sin_asignar": "sin asignar"}
 
 
+# ▸ CLASE: Controlador de ROI, roles y solapes.
 class PresentadorROI:
     def __init__(self, ctx):
         self.ctx = ctx

@@ -21,12 +21,13 @@ datos += collect_data_files("matplotlib")                      # fuentes y estil
 datos += collect_data_files("reportlab")                       # fuentes estándar y plantillas de reportlab
 datos += collect_data_files("skimage")
 datos += [("ejemplo", "ejemplo")]                              # ejemplo sintético del tutorial (imagen, ROI y eje)
+datos += [("ejemplo_taray", "ejemplo_taray")]                  # tutorial: eje y ROI de Taray
 ocultos = []
 ocultos += collect_submodules("sqlalchemy.dialects.sqlite")    # el dialecto se carga por nombre
 ocultos += collect_submodules("skimage.morphology") + collect_submodules("skimage.measure")
 ocultos += collect_submodules("scipy.special") + ["scipy.spatial.transform._rotation_groups"]
 binarios = []
-for paquete in ("imagecodecs", "tifffile", "cv2"):             # cargan códecs/DLL por nombre: empaquetarlos enteros
+for paquete in ("imagecodecs", "tifffile", "cv2", "py7zr"):             # cargan códecs/DLL por nombre: empaquetarlos enteros
     d_, b_, h_ = collect_all(paquete)
     datos += d_
     binarios += b_

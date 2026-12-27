@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_reportes.py
+# QUÉ HACE: Lógica de la pestaña Reportes: informes, exportación y respaldo.
+# USA     : logica_comun.py, logica_configuracion.py, logica_exportacion.py, logica_reportes.py, logica_respaldo.py,
+#           logica_tramos.py, tareas.py, ui/presentadores/base.py
+# LO USAN : ui/vista_reportes.py, tests/test_ui_f6.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_reportes.py
 =============
@@ -27,6 +34,7 @@ def _kb(n):
     return f"{n / 1024:.0f} KB" if n < 1024 * 1024 else f"{n / 1024 / 1024:.1f} MB"
 
 
+# ▸ CLASE: Controlador de la pantalla.
 class PresentadorReportes:
     def __init__(self, ctx, gestor: Optional[GestorTareas] = None):
         self.ctx = ctx
@@ -91,6 +99,7 @@ class PresentadorReportes:
             lineas.append("Incluye la comparación descriptiva entre tramos: " + ", ".join(d["comparacion"]["tramos"]))
         return "\n".join(lineas)
 
+    # ▸ FUNCIÓN: Genera los reportes en segundo plano.
     def iniciar(self, tramo_id, o, carpeta) -> Resultado:
         """Recopila (hilo principal) y lanza la escritura de archivos en el hilo de trabajo."""
         if self.gestor.ocupado:
@@ -173,6 +182,7 @@ class PresentadorReportes:
         return ("El ortomosaico no está georreferenciado: solo se puede exportar en coordenadas de imagen (sin CRS), "
                 "que QGIS no superpone con otras capas.")
 
+    # ▸ FUNCIÓN: Exporta las capas a QGIS.
     def exportar(self, tramo_id, destino, formato="gpkg", capas=("detecciones", "roi", "eje_via"), wgs84=False,
                  pixeles=False, solo_conteo=False, sobrescribir=False) -> Resultado:
         def _f():

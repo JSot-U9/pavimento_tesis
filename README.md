@@ -7,6 +7,13 @@ altoandinas mediante bandas RGB y procesamiento en Python* (UNSAAC, Cusco, 2026)
 > programa es solo orientativa. Los umbrales calibrados con imágenes sintéticas son **provisionales**
 > (ver `Params.provisionales()`): deben recalibrarse con los ortomosaicos reales antes de usarlos como evidencia.
 
+## Tutorial con el Tramo 3 (Taray)
+
+El modo tutorial (botón **Tutorial**, **F1**, `tutorial.bat` o `./tutorial.sh`) usa el ortomosaico real del Tramo 3.
+Copie en `ejemplo_taray/` el `.tif` o sus 4 partes `.7z.001`–`.7z.004` (ver `ejemplo_taray/LEEME.md`).
+Las 8 ROI incluidas son fotointerpretación para practicar, no inspección de campo. La carpeta `ejemplo/` (sintética)
+se conserva solo para las pruebas automáticas.
+
 ## Estado: Fase 7 de 7 (algoritmo de Sun y comparación de métodos) — proyecto completo
 
 Al final: **`CHECKLIST_TESIS.md`** (evidencia por módulo y objetivo, qué recalibrar con T1–T3, decisiones pendientes).

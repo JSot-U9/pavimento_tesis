@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/vista_tramos.py
+# QUÉ HACE: Pestaña Tramos: datos del tramo, ortomosaico y eje.
+# USA     : logica_automatico.py, ui/dependencias.py, ui/dialogo_reporte.py, ui/presentadores/formularios.py,
+#           ui/presentadores/p_tramos.py, ui/widgets.py
+# LO USAN : ui/ventana_principal.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 vista_tramos.py
 ===============
@@ -14,6 +21,7 @@ from app.ui.presentadores.p_tramos import COLUMNAS, PresentadorTramos
 from app.ui.widgets import Banner, FormularioEsquema, FrameDesplazable, TablaTreeview
 
 
+# ▸ CLASE: Pantalla; la lógica está en presentadores/p_tramos.py.
 class VistaTramos(ttk.Frame):
     def __init__(self, master, ctx, ir_a_visor=None, analizar_secciones=None):
         super().__init__(master, padding=8)
@@ -184,6 +192,7 @@ class VistaTramos(ttk.Frame):
             else:
                 self.aviso_orto.ocultar()
 
+    # ▸ FUNCIÓN: Flujo rápido desde un solo archivo.
     def analizar_imagen(self):
         """Flujo de un solo archivo: elige JPG/TIF → tramo + eje + secciones → analiza todo."""
         pedido = dialogo_reporte.DialogoImportar(

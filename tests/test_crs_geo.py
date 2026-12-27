@@ -1,3 +1,8 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_crs_geo.py
+# QUÉ HACE: Pruebas automáticas de la conversión de coordenadas y lectura de capas. Se ejecutan con pytest.
+# USA     : crs.py, geovector.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 import os
 import struct
 

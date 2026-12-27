@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_tutorial.py
+# QUÉ HACE: Lógica del panel del tutorial: en qué paso va el usuario.
+# USA     : logica_tutorial.py, ui/presentadores/base.py
+# LO USAN : ui/ventana_principal.py, tests/test_tutorial.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_tutorial.py
 =============
@@ -23,10 +29,12 @@ def recordar_no_preguntar() -> Resultado:
 ICONO_HECHO, ICONO_PENDIENTE, ICONO_ACTUAL = "✔", "○", "▶"
 
 
+# ▸ CLASE: Controlador del avance.
 class PresentadorTutorial:
-    def __init__(self, ctx, carpeta: str, acciones: Optional[Dict[str, Callable[[], None]]] = None):
+    def __init__(self, ctx, carpeta: str, acciones: Optional[Dict[str, Callable[[], None]]] = None,
+                 rutas: Optional[Dict[str, str]] = None):
         self.ctx = ctx
-        self.rutas = lt.rutas(carpeta)
+        self.rutas = dict(rutas) if rutas else lt.rutas(carpeta)
         self.acciones = acciones or {}
         self.pasos = lt.PASOS
         self.indice = 0
@@ -125,6 +133,7 @@ class PresentadorTutorial:
     def texto_progreso(self) -> str:
         return f"{self.n_hechos()} de {self.total} pasos completados"
 
+    # ▸ FUNCIÓN: Ejecuta la acción asociada al paso actual.
     # ---------------------------------------------------------------- «Hacerlo por mí»
     def hacer(self) -> Resultado:
         """Ejecuta la acción automática del paso actual. Devuelve Resultado (error si falta un paso previo)."""

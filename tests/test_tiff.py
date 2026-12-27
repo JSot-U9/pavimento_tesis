@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_tiff.py
+# QUÉ HACE: Pruebas automáticas de la lectura de GeoTIFF. Se ejecutan con pytest.
+# USA     : logica_comun.py, logica_tramos.py, nucleo/eje_automatico.py, nucleo/eje_via.py, nucleo/estructuras.py,
+#           nucleo/lectura.py, nucleo/parametros.py, nucleo/pipeline.py
+# LO USAN : tests/test_automatico.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """GeoTIFF de corredor de vía (RGBA, teselas, LZW/zlib): lector sin rasterio, eje automático, borde sin datos."""
 import numpy as np
 import pytest

@@ -1,3 +1,9 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/sintetico.py
+# QUÉ HACE: Generadores de imágenes sintéticas con deterioros conocidos para las pruebas.
+# LO USAN : scripts/comparar_rendimiento.py, tests/conftest.py, tests/humo_ui.py, tests/memoria_via_larga.py,
+#           tests/test_ancho.py, tests/test_deteccion.py, tests/test_sun.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 sintetico.py
 ============
@@ -18,6 +24,7 @@ from scipy.spatial import cKDTree
 GSD_CM = 0.5
 
 
+# ▸ FUNCIÓN: Textura de pavimento simulada.
 def asfalto(alto, ancho, semilla=1, brillo=105.0):
     """Asfalto sintético: grano + gradiente de iluminación suave + leve tinte cálido (float32 RGB)."""
     rng = np.random.default_rng(semilla)
@@ -37,6 +44,7 @@ def a_uint8(img):
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
+# ▸ FUNCIÓN: Dibuja una grieta de ancho conocido.
 def dibujar_grieta(img, p0, p1, ancho_px, contraste=70.0, sigma_optica=0.7):
     """Dibuja una grieta recta oscura de ancho exacto `ancho_px` (puede ser fraccionario).
 
@@ -63,6 +71,7 @@ def dibujar_grieta(img, p0, p1, ancho_px, contraste=70.0, sigma_optica=0.7):
         img[ya:yb, xa:xb, c] -= contraste * cobertura
 
 
+# ▸ FUNCIÓN: Imagen de ejemplo completa.
 def ortomosaico_ejemplo(semilla=1):
     """Devuelve (rgb uint8 [1400x2400], rois[dict]) equivalente al antiguo generar_ejemplo.py."""
     H, W = 1400, 2400
@@ -107,6 +116,7 @@ def ortomosaico_ejemplo(semilla=1):
     return a_uint8(img), rois
 
 
+# ▸ CLASE: Simula una vía muy larga sin crearla en memoria.
 class LectorViaLarga:
     """Lector sin archivo: fabrica ventanas de una vía larga bajo demanda (cumple la interfaz de
     LectorOrtomosaico). Cada `separacion_px` hay una grieta transversal conocida."""

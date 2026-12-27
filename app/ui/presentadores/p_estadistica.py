@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : app/ui/presentadores/p_estadistica.py
+# QUÉ HACE: Lógica de la pestaña Estadística.
+# USA     : graficos.py, logica_comun.py, logica_configuracion.py, logica_estadistica.py, logica_validacion.py,
+#           nucleo/estructuras.py, ui/presentadores/base.py
+# LO USAN : ui/vista_estadistica.py, tests/test_ui_f5.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """
 p_estadistica.py
 ================
@@ -62,6 +69,7 @@ def _pv(p):
     return "n/d" if p is None else (f"{p:.3f}" if p >= 0.001 else "<0.001")
 
 
+# ▸ CLASE: Controlador: elige ejecuciones, calcula y entrega filas y figuras.
 class PresentadorEstadistica:
     def __init__(self, ctx):
         self.ctx = ctx
@@ -104,6 +112,7 @@ class PresentadorEstadistica:
     def elegir_grupo(self, clave):
         self.grupo = next((g for g in self.grupos if g["clave"] == clave), None)
 
+    # ▸ FUNCIÓN: Obtiene métricas, concordancia, medidas y tablas.
     # ---------------------------------------------------------------- cálculo
     def calcular(self, tramo_id) -> Resultado:
         """Calcula todas las secciones. Cada una se guarda en `self.res[nombre]` como Resultado."""

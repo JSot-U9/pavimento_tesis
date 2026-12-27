@@ -1,3 +1,10 @@
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ARCHIVO : tests/test_exportacion.py
+# QUÉ HACE: Pruebas automáticas de la exportación a QGIS. Se ejecutan con pytest.
+# USA     : crs.py, geovector.py, logica_exportacion.py, logica_tramos.py, logica_validacion.py, nucleo/geo.py,
+#           tests/test_validacion.py
+# LO USAN : tests/test_ui_f6.py
+# ════════════════════════════════════════════════════════════════════════════════════════════════════════
 """F6 · exportación a QGIS: GeoPackage (sqlite3 + WKB) releído con leer_gpkg y con pyogrio/geopandas; GeoJSON; CRS; casos límite."""
 import json
 import os
